@@ -2,6 +2,7 @@
 #include "../../examples/n47-sport/sport_gauge.h"
 #include "../../examples/n47-sport/sport_dial.h"
 #include "../../examples/n47-sport/sport_view.c"
+#include "../../examples/n47-sport/sport_panel.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -86,6 +87,18 @@ int main(void)
         n47_dial_update(&dial,50,1);
         assert(dial.needle->opa==LV_OPA_COVER);
         lv_obj_del(dial.meter);
+    }
+    {
+        N47SportPanel panel;
+        assert(n47_panel_create(&panel,previous,0)==0);
+        n47_panel_update(&panel,42,1,119,1);
+        assert(panel.power.value==42 && panel.torque.value==119);
+        for(i=0;i<N47_THEME_COUNT;i++) assert(n47_panel_theme(&panel,i)==0);
+        assert(n47_panel_theme(&panel,N47_THEME_COUNT)==-1);
+        n47_panel_update(&panel,0,0,0,0);
+        assert(!panel.power.valid && !panel.torque.valid);
+        n47_panel_destroy(&panel);
+        assert(!panel.root);
     }
     assert(n47_sport_create(&v,800,480)==-1);
     for(i=0;i<10;i++) {
