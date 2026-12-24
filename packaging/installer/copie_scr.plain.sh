@@ -171,6 +171,7 @@ slots_preflight || { echo "FOREIGN_SLOT_NO_INSTALL"; exit 88; }
 # backup: copia la carpeta CFW actual de la flash al USB (CFWBACKUP/<n>/) una vez
 # por estado: si la última copia es idéntica no repite.
 backup() {
+ FLASH_BACKUP=
  [ -f "$TARGET/CFW.so" ] || { echo "BACKUP_NONE (no habia CFW en flash)"; return 0; }
  N=1
  while [ -d "$USB/CFWBACKUP/$N" ]; do N=$((N + 1)); done
@@ -178,7 +179,7 @@ backup() {
  if [ "$L" -gt 0 ]; then
   SAMEB=1
   for S in so xml manifest; do "$V" verify "$USB/CFWBACKUP/$L/CFW.$S" "$TARGET/CFW.$S" || SAMEB=0; done
-  [ "$SAMEB" = 1 ] && { echo "BACKUP_EXISTS CFWBACKUP/$L"; return 0; }
+  [ "$SAMEB" = 1 ] && { FLASH_BACKUP="$USB/CFWBACKUP/$L"; echo "BACKUP_EXISTS CFWBACKUP/$L"; return 0; }
  fi
  usbdir "$USB/CFWBACKUP/$N" || return 1
  cp "$TARGET"/CFW.* "$USB/CFWBACKUP/$N/" || return 1
@@ -186,6 +187,7 @@ backup() {
   [ -f "$TARGET/CFW.$S" ] || continue
   "$V" verify "$USB/CFWBACKUP/$N/CFW.$S" "$TARGET/CFW.$S" || return 1
  done
+ FLASH_BACKUP="$USB/CFWBACKUP/$N"
  echo "BACKUP_SAVED CFWBACKUP/$N"; flush
 }
 
@@ -348,12 +350,9 @@ if [ "$PCHG" = 1 ]; then
  if [ "$OK" != 1 ]; then
   RESTORED=1
   if [ "$BASE_COUNT" = 3 ]; then
-   # backup() either created N or reused L; locate the latest verified copy.
-   B=1
-   while [ -d "$USB/CFWBACKUP/$B" ]; do B=$((B + 1)); done
-   B=$((B - 1))
+   # Restore only the exact snapshot verified by backup() in this run.
    for S in so xml manifest; do
-    SRC="$USB/CFWBACKUP/$B/CFW.$S"
+    SRC="$FLASH_BACKUP/CFW.$S"
     cp "$SRC" "$TARGET/.CFW.$S.new" &&
     "$V" verify "$SRC" "$TARGET/.CFW.$S.new" &&
     chmod 555 "$TARGET/.CFW.$S.new" &&
@@ -459,7 +458,7 @@ if [ "$CHANGED" = 1 ]; then
  prog "100 HECHO - REINICIANDO CIC / DONE - RESTARTING CIC"
  splash_end
  flush
- "$V" sysreboot
+ "$V" sysreboot || { echo REBOOT_FAILED; exit 89; }
 else
  echo "UP_TO_DATE_NO_REBOOT"
  prog "100 YA ESTABA ACTUALIZADO / ALREADY UP TO DATE"
