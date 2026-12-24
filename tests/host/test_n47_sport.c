@@ -14,6 +14,7 @@
 #include "../../examples/n47-sport/sport_save_queue.h"
 #include "../../examples/n47-sport/sport_save_worker.h"
 #include "../../examples/n47-sport/sport_persistence.h"
+#include "../../examples/n47-sport/sport_queue_worker.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -132,6 +133,25 @@ int main(void)
         assert(n47_save_worker_start(&worker,dir,&cfg)==0);
         assert(n47_save_worker_join(&worker)==0);
         assert(n47_storage_load(dir,&loaded)==0 && loaded.theme==2);
+        snprintf(path,sizeof path,"%s/sport_config.ini",dir);
+        assert(unlink(path)==0 && rmdir(dir)==0);
+    }
+    {
+        N47SaveQueue q;
+        N47QueueWorker w;
+        N47SportConfig cfg={2,0,200,400},loaded;
+        char dir[]="/tmp/n47-qworker-XXXXXX",path[256];
+        memset(&w,0,sizeof w);
+        assert(mkdtemp(dir));
+        assert(n47_save_queue_init(&q)==0);
+        assert(n47_save_queue_submit(&q,&cfg)==0);
+        assert(n47_queue_worker_start(&w,&q,dir)==0);
+        assert(n47_queue_worker_start(&w,&q,dir)==-1);
+        assert(n47_queue_worker_join(&w)==1);
+        assert(n47_storage_load(dir,&loaded)==0 && loaded.theme==2);
+        assert(n47_queue_worker_start(&w,&q,dir)==0);
+        assert(n47_queue_worker_join(&w)==0);
+        n47_save_queue_destroy(&q);
         snprintf(path,sizeof path,"%s/sport_config.ini",dir);
         assert(unlink(path)==0 && rmdir(dir)==0);
     }

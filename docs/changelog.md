@@ -156,3 +156,5 @@ and ships the licence; the shared LVGL and UI libraries are not on the productio
 the recovery process. The agent kit's graphical template still links the shared UI libraries for host previews.
 
 - Experimental N47 Sport Displays: two pages, BMW palette preview, and validated versioned configuration format (host prototype; no vehicle deployment).
+
+- Experimental N47 Sport Displays: settings view, SDK key handling, configuration persistence and one-shot queue worker; host prototype only, not a CIC release.
