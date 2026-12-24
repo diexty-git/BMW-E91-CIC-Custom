@@ -1,6 +1,7 @@
 #include <assert.h>
 #include "../../examples/n47-sport/sport_gfx.h"
 #include "../../examples/n47-sport/sport_display.h"
+#include "../../examples/n47-sport/sport_lifecycle.h"
 static int gfx_w=1280,gfx_closed,gfx_presented;
 static int mock_gfx_open(void **c,int *w,int *h){*c=&gfx_w;*w=gfx_w;*h=480;return 0;}
 static int mock_gfx_present(void *c,const unsigned char *p,unsigned stride){assert(c==&gfx_w && stride==5120 && p[0]==0x12);gfx_presented++;return 0;}
@@ -253,6 +254,21 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportLifecycle app;
+        CicFwGfxV1 api={CICFW_GFX_ABI_MAJOR,sizeof api,mock_gfx_open,mock_display_present,mock_gfx_close,NULL,NULL};
+        CicFwKeyEventV1 key={sizeof key,CICFW_KEY_BACK,1,1};
+        lv_disp_t *old=lv_disp_get_default();
+        char dir[]="/tmp/n47-life-XXXXXX";
+        assert(mkdtemp(dir));
+        gfx_w=1280;
+        assert(n47_lifecycle_open(&app,&api,dir,mock_identify)==0);
+        assert(n47_lifecycle_step(&app,50)==0);
+        assert(n47_lifecycle_key(&app,&key)==N47_APP_EXIT);
+        assert(n47_lifecycle_close(&app)==0 && !app.live);
+        lv_disp_set_default(old);
+        assert(rmdir(dir)==0);
+    }
     {
         N47SportDisplay display;
         CicFwGfxV1 api={CICFW_GFX_ABI_MAJOR,sizeof api,mock_gfx_open,mock_display_present,mock_gfx_close,NULL,NULL};
