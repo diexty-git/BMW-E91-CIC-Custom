@@ -220,3 +220,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Add bounded worker-only emergency child cleanup on native session supervision errors; verify forced termination and reaping on host. Graphics recovery and HMI integration remain pending.
 
 - Add conservative graphics recovery eligibility gate for positively reaped abnormal renderer exits. Unknown termination and normal exits do not trigger recovery; helper invocation remains pending.
+
+- Track positive child reap independently of session result, allowing recovery eligibility after confirmed emergency cleanup while rejecting ECHILD.

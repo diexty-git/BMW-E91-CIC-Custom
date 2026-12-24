@@ -8,7 +8,8 @@ int main(void){
     assert(!n47_recovery_needed(&c,1));
     for(i=0;i<2000;i++){r=n47_child_poll(&c);if(r)break;usleep(1000);}
     assert(r==1 && n47_recovery_needed(&c,r));
-    assert(!n47_recovery_needed(&c,-1));
+    assert(n47_recovery_needed(&c,-1));
+    c.reaped=0;assert(!n47_recovery_needed(&c,-1));c.reaped=1;
     assert(!n47_recovery_needed(&c,0));
     c.status=0;assert(!n47_recovery_needed(&c,1));return 0;
 }

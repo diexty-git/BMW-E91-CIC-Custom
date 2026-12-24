@@ -5,11 +5,11 @@
 #include <signal.h>
 /* Worker-owned, only adopt a freshly spawned, waitable child.
  * Never use PID after reaping or ECHILD. No blocking wait. */
-typedef struct {pid_t pid;int fd,stopping,status; unsigned started;} N47BridgeChild;
+typedef struct {pid_t pid;int fd,stopping,status,reaped; unsigned started;} N47BridgeChild;
 static int n47_child_adopt(N47BridgeChild *c,pid_t pid,int fd)
 {
     if(!c || pid<=0 || fd<0)return -1;
-    c->pid=pid;c->fd=fd;c->stopping=0;c->status=0;c->started=0;return 0;
+    c->pid=pid;c->fd=fd;c->stopping=0;c->status=0;c->reaped=0;c->started=0;return 0;
 }
 static int n47_child_poll(N47BridgeChild *c)
 {
@@ -19,6 +19,7 @@ static int n47_child_poll(N47BridgeChild *c)
     if(!r || (r<0 && errno==EINTR))return 0;
     if(r<0 && errno!=ECHILD)return -1;
     close(c->fd);c->fd=-1;c->pid=0;
+    c->reaped=(r>0);
     return r<0?-1:1;
 }
 static int n47_child_stop(N47BridgeChild *c,unsigned now)
