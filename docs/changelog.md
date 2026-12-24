@@ -234,3 +234,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Route native control visibility and key events through mailbox; hidden view and mailbox failure trigger independent cancellation. Menu activation remains disabled.
 
 - Add nonblocking native control completion observation for HMI, including contention and completion tests. Joining and host lease retirement remain off HMI.
+
+- Add HMI-owned native state transitions with explicit retirement before reuse and sticky shutdown/error gates. Runtime shutdown lease integration remains pending.
