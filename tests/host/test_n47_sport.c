@@ -18,6 +18,13 @@
 #include "../../examples/n47-sport/sport_save_service.h"
 #include "../../examples/n47-sport/sport_telemetry.h"
 #include "../../examples/n47-sport/sport_refresh.h"
+#include "../../examples/n47-sport/sport_diag_job.h"
+static unsigned mock_identify(int (*cancel)(void *),void *ctx,CicFwDiagFrame *f)
+{
+    while(!cancel(ctx)) usleep(1000);
+    memset(f,0,sizeof *f);
+    return 42;
+}
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -178,6 +185,15 @@ int main(void)
         assert(n47_telemetry_publish(&m,&values)==0);
         assert(n47_telemetry_read(&m,2600,1500,&display)==0 && display.status[N47_RPM]==N47_MISSING);
         n47_telemetry_destroy(&m);
+    }
+    {
+        N47DiagJob job;
+        CicFwDiagFrame identity;
+        unsigned state=0;
+        assert(n47_diag_job_start(&job,mock_identify)==0);
+        n47_diag_job_cancel(&job);
+        assert(n47_diag_job_join(&job,&state,&identity)==0);
+        assert(state==42 && identity.size==0);
     }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
