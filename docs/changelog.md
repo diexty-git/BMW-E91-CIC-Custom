@@ -214,3 +214,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Experimental N47 Sport Displays: settings view, SDK key handling, configuration persistence and one-shot queue worker; host prototype only, not a CIC release.
 
 - Experimental N47 native module descriptor exposes a disabled Sport Displays menu row; host test verifies no renderer launch. Not packaged or registered on target.
+
+- Add single-worker native launch/supervision session to avoid thread creation after child spawn. Host test covers cancellation before and after launch. Menu remains disabled pending lifecycle integration.
