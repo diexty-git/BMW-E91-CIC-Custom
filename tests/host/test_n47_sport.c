@@ -17,6 +17,7 @@
 #include "../../examples/n47-sport/sport_queue_worker.h"
 #include "../../examples/n47-sport/sport_save_service.h"
 #include "../../examples/n47-sport/sport_telemetry.h"
+#include "../../examples/n47-sport/sport_refresh.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -184,6 +185,32 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportApp app;
+        N47Telemetry m;
+        N47SportConfig cfg={0,0,200,400};
+        CicFwN47Values values;
+        memset(&values,0,sizeof values);
+        assert(n47_telemetry_init(&m)==0);
+        assert(n47_app_create(&app,previous,&cfg)==0);
+        assert(n47_sport_refresh(&app,&m,1000)==0);
+        assert(contains(app.panel.power_text,"-- PS"));
+        values.signal[N47_RPM].value=3000;
+        values.signal[N47_RPM].updated=1000;
+        values.signal[N47_RPM].valid=1;
+        values.signal[N47_TORQUE_NM].value=350;
+        values.signal[N47_TORQUE_NM].updated=1000;
+        values.signal[N47_TORQUE_NM].valid=1;
+        assert(n47_telemetry_publish(&m,&values)==0);
+        assert(n47_sport_refresh(&app,&m,1200)==0);
+        assert(contains(app.panel.power_text,"149 PS"));
+        assert(contains(app.panel.torque_text,"350 Nm"));
+        assert(n47_sport_refresh(&app,&m,2500)==0);
+        assert(contains(app.panel.power_text,"-- PS"));
+        assert(contains(app.panel.torque_text,"-- Nm"));
+        n47_app_destroy(&app);
+        n47_telemetry_destroy(&m);
+    }
     {
         N47SaveService service;
         N47SportApp app;
