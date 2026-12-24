@@ -56,6 +56,11 @@ jobs:
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_child.c -o out/test_n47_child
           out/test_n47_child
+      - name: Test standalone N47 graphics recovery helper
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_recovery.c -o out/test_n47_recovery
+          out/test_n47_recovery
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude examples/n47-sport/recover.c -ldl -o out/n47-sport-recover
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB

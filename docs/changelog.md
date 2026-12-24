@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add standalone N47 graphics recovery helper using the public provider restore callback, with ABI validation and mock tests. No manual lock removal, automatic invocation or target validation.
+
 - Add monotonic STOP/SIGTERM/SIGKILL escalation to the experimental child supervisor and a stubborn-child host test. Forced termination does not establish graphics recovery.
 
 - Add worker-owned child supervision prototype with nonblocking waitpid, STOP request and SIGTERM fallback on send failure. Host fork test only; bounded escalation and native launch integration remain pending.
