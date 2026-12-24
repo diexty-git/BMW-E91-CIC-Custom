@@ -46,7 +46,7 @@ static int n47_moip_cancel(void *p)
     CicFwN47Moip *c=(CicFwN47Moip *)p;
     return c->cancel ? c->cancel(c->user) : 0;
 }
-static unsigned cicfw_n47_moip_identify(int (*cancel)(void *),void *user)
+static unsigned cicfw_n47_moip_identify(int (*cancel)(void *),void *user,CicFwDiagFrame *identity)
 {
     CicFwN47Moip c;
     static const CicFwN47Transport t={n47_moip_open,n47_moip_send,
@@ -55,6 +55,6 @@ static unsigned cicfw_n47_moip_identify(int (*cancel)(void *),void *user)
     c.moip.sock=-1;
     c.cancel=cancel;
     c.user=user;
-    return cicfw_n47_run_identity(&t,&c);
+    return cicfw_n47_run_identity(&t,&c,identity);
 }
 #endif
