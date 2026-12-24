@@ -13,6 +13,7 @@
 #include "../../examples/n47-sport/sport_app.h"
 #include "../../examples/n47-sport/sport_save_queue.h"
 #include "../../examples/n47-sport/sport_save_worker.h"
+#include "../../examples/n47-sport/sport_persistence.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -140,6 +141,30 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportApp app;
+        N47SaveQueue q;
+        N47SportConfig cfg,loaded;
+        CicFwKeyEventV1 key={sizeof key,CICFW_KEY_PUSH,1,1};
+        char dir[]="/tmp/n47-persist-XXXXXX",path[256];
+        assert(mkdtemp(dir));
+        assert(n47_persistence_load(dir,&cfg)==-1 && cfg.power==200);
+        assert(n47_save_queue_init(&q)==0);
+        assert(n47_app_create(&app,previous,&cfg)==0);
+        assert(n47_persistence_key(&app,&q,&key)==N47_APP_HANDLED);
+        key.key=CICFW_KEY_CW;
+        assert(n47_persistence_key(&app,&q,&key)==N47_APP_HANDLED);
+        key.key=CICFW_KEY_PUSH;
+        assert(n47_persistence_key(&app,&q,&key)==N47_APP_SAVE);
+        assert(n47_save_queue_drain(&q,dir)==1);
+        n47_app_destroy(&app);
+        assert(n47_persistence_load(dir,&loaded)==0 && loaded.theme==1);
+        assert(n47_app_create(&app,previous,&loaded)==0 && app.input.theme==1);
+        n47_app_destroy(&app);
+        n47_save_queue_destroy(&q);
+        snprintf(path,sizeof path,"%s/sport_config.ini",dir);
+        assert(unlink(path)==0 && rmdir(dir)==0);
+    }
     {
         N47SportApp app;
         N47SportConfig cfg={0,0,200,400};
