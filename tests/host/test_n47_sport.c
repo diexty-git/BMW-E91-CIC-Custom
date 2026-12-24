@@ -8,6 +8,7 @@
 #include "../../examples/n47-sport/sport_storage.h"
 #include "../../examples/n47-sport/sport_apply.h"
 #include "../../examples/n47-sport/sport_settings.h"
+#include "../../examples/n47-sport/sport_settings_view.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -100,6 +101,21 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportConfig cfg={0,0,200,400};
+        N47SportSettings settings;
+        N47SettingsView view;
+        assert(n47_settings_begin(&settings,&cfg)==0);
+        assert(n47_settings_view_create(&view,previous,&settings)==0);
+        assert(contains(view.root,"Classic E-Series"));
+        settings.field=N47_SETTING_POWER;
+        assert(n47_settings_adjust(&settings,1)==0);
+        n47_settings_view_update(&view,&settings);
+        assert(contains(view.root,"250 PS"));
+        lv_obj_update_layout(view.root);
+        n47_settings_view_destroy(&view);
+        assert(!view.root);
+    }
     {
         N47SportDial dial;
         assert(n47_dial_create(&dial,previous,240,200,0xff6037)==0);
