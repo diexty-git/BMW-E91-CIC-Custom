@@ -338,7 +338,8 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('CHECK_COMPLETE', log)
         self.assertFalse(self.flash.exists())
         self.assertFalse(self.hdd.exists())
-        self.assertFalse((self.t / 'mount.log').exists())
+        # A bare mount lists filesystems; any arguments would violate CHECK_ONLY.
+        self.assertEqual((self.t / 'mount.log').read_text().splitlines(), ['mount '])
 
     def test_foreign_slot_preserved(self):
         foreign = self.flash.parent / 'R00'
