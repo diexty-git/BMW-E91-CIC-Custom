@@ -123,8 +123,12 @@ static int verify_tree(const char *src, const char *dst, int depth)
         if (!strcmp(name, ".") || !strcmp(name, "..")) continue;
         if (strlen(src)+strlen(name)+2 > sizeof a ||
             strlen(dst)+strlen(name)+2 > sizeof b) { bad = 1; break; }
-        sprintf(a, "%s/%s", src, name);
-        sprintf(b, "%s/%s", dst, name);
+        memcpy(a, src, strlen(src));
+        a[strlen(src)] = '/';
+        memcpy(a + strlen(src) + 1, name, strlen(name) + 1);
+        memcpy(b, dst, strlen(dst));
+        b[strlen(dst)] = '/';
+        memcpy(b + strlen(dst) + 1, name, strlen(name) + 1);
         if (verify_tree(a, b, depth+1)) {
             fprintf(stderr, "verify failed: %s\n", a);
             bad = 1;
