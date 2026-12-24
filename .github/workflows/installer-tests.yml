@@ -28,6 +28,14 @@ jobs:
           python3 tools/build_ui.py --host
           gcc -std=gnu99 -Wall -Wextra -Werror -Iout/sdk/include -Iinclude tests/host/test_n47_sport.c out/sdk/lib/linux/libcicfw-ui.so.1 out/sdk/lib/linux/libcicfw-lvgl8.so.1 -pthread -lm -o out/test_n47_sport
           LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/test_n47_sport
+      - name: Compile timed Sport Displays smoke executable
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iout/sdk/include -Iinclude examples/n47-sport/main.c out/sdk/lib/linux/libcicfw-ui.so.1 out/sdk/lib/linux/libcicfw-lvgl8.so.1 -pthread -lm -ldl -o out/n47-sport-smoke
+          set +e
+          LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/n47-sport-smoke
+          result=$?
+          set -e
+          test "$result" = 2
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB

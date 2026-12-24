@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add a timed 15-second Sport Displays smoke executable using the public graphics provider. No physical input or ECU access; host compile and argument guard only, not a vehicle release.
+
 - Experimental N47 process lifecycle combines display, shell and settings worker; shutdown cancels active identification before releasing UI and overlay. Mock provider only.
 
 - Experimental N47 LVGL display adapter registers a bounded draw buffer, forwards flushes to the public GFX provider and removes the display before releasing the overlay; tested with a mock provider.
