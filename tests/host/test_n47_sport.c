@@ -34,7 +34,8 @@ int main(void)
         values.signal[N47_TORQUE_NM].value=350;
         cicfw_n47_display_capture(&values,0,1000,&d);
         n47_sport_update(&v,&d);
-        assert(contains(v.power,"150"));
+        assert(d.power_valid && d.ps>149.49 && d.ps<149.50);
+        assert(contains(v.power,"149"));
         assert(contains(v.torque,"350"));
         assert(contains(v.rpm,"3000"));
         assert(contains(v.boost,"Unavailable"));
