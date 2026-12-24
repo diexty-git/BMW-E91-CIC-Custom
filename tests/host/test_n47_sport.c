@@ -10,6 +10,7 @@
 #include "../../examples/n47-sport/sport_settings.h"
 #include "../../examples/n47-sport/sport_settings_view.h"
 #include "../../examples/n47-sport/sport_settings_keys.h"
+#include "../../examples/n47-sport/sport_app.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -102,6 +103,24 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportApp app;
+        N47SportConfig cfg={0,0,200,400};
+        CicFwKeyEventV1 key={sizeof key,CICFW_KEY_PUSH,1,1};
+        assert(n47_app_create(&app,previous,&cfg)==0);
+        assert(n47_app_key(&app,&key)==N47_APP_HANDLED && app.settings.active);
+        key.key=CICFW_KEY_CW;
+        assert(n47_app_key(&app,&key)==N47_APP_HANDLED);
+        key.key=CICFW_KEY_PUSH;
+        assert(n47_app_key(&app,&key)==N47_APP_SAVE && app.config.theme==1);
+        assert(!app.view.root && app.input.theme==1);
+        assert(n47_app_key(&app,&key)==N47_APP_HANDLED);
+        key.key=CICFW_KEY_BACK;
+        assert(n47_app_key(&app,&key)==N47_APP_HANDLED && !app.view.root);
+        assert(n47_app_key(&app,&key)==N47_APP_EXIT);
+        n47_app_destroy(&app);
+        assert(!app.panel.root);
+    }
     {
         N47SportConfig cfg={0,0,200,400};
         N47SportSettings settings;
