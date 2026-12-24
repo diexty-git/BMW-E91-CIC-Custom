@@ -6,6 +6,52 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 class N47PolicyTests(unittest.TestCase):
+    def test_moip_adapter(self):
+        source = r'''
+#include "cicfw/n47_moip.h"
+static unsigned opened, sent, closed, mode;
+cicfw_u32 cicfw_clock_ms(void) { return 100u; }
+int cicfw_moip_open_as(CicFwMoip *m,unsigned port,unsigned tester,cicfw_u32 d) {
+    ++opened;
+    if(port!=10200u || tester!=0xf7u || d!=5100u || mode==1) return -1;
+    m->sock=1; return 0;
+}
+int cicfw_moip_send(void *p,unsigned target,unsigned tester,const unsigned char *r,unsigned n,cicfw_u32 d) {
+    (void)p; ++sent;
+    return target==0x12u && tester==0xf7u && n==2u && r[0]==0x1a && r[1]==0x80 && d==3100u && mode!=2 ? 0:-1;
+}
+int cicfw_moip_receive(void *p,CicFwDiagFrame *f,cicfw_u32 d) {
+    (void)p;
+    if(d!=3100u || mode==3) return -1;
+    f->source=0x12; f->target=0xf7; f->size=3;
+    f->bytes[0]=0x5a; f->bytes[1]=0x80; f->bytes[2]=0x41;
+    return 1;
+}
+void cicfw_moip_close(void *p) { ((CicFwMoip *)p)->sock=-1; ++closed; }
+int main(void) {
+    CicFwN47Moip c;
+    unsigned char good[]={0x1a,0x80}, bad[]={0x14,0xff};
+    for(mode=0;mode<4;mode++) {
+        opened=sent=closed=0;
+        if(cicfw_n47_moip_identify(0,0)!=(mode?N47_FAILED:N47_DONE)) return 1;
+        if(opened!=1 || sent!=(mode==1?0u:1u) || closed!=(mode==1?0u:1u)) return 2;
+    }
+    memset(&c,0,sizeof c); mode=0; sent=0;
+    if(n47_moip_send(&c,0x12,0xf7,bad,2,3100)!=-1 || sent) return 3;
+    if(n47_moip_send(&c,0x40,0xf7,good,2,3100)!=-1 || sent) return 4;
+    if(n47_moip_send(&c,0x12,0xf7,good,2,3100)!=0 || sent!=1) return 5;
+    if(n47_moip_send(&c,0x12,0xf7,good,2,3100)!=-1 || sent!=1) return 6;
+    return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp) / "adapter.c"
+            exe = pathlib.Path(tmp) / "adapter"
+            src.write_text(source)
+            subprocess.run(["gcc", "-std=c89", "-O2", "-Wall", "-Werror",
+                            "-I", str(ROOT / "include"), str(src), "-o", str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
+
     def test_identity_only(self):
         source = r'''
 #include "cicfw/n47_worker.h"
