@@ -222,3 +222,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Add conservative graphics recovery eligibility gate for positively reaped abnormal renderer exits. Unknown termination and normal exits do not trigger recovery; helper invocation remains pending.
 
 - Track positive child reap independently of session result, allowing recovery eligibility after confirmed emergency cleanup while rejecting ECHILD.
+
+- Add worker-only bounded recovery helper launch and wait supervision; preserve unresolved PID. Not yet wired to menu or packaged for QNX.

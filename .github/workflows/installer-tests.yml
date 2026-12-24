@@ -97,6 +97,10 @@ jobs:
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iinclude tests/host/test_n47_recovery_gate.c -o out/test_n47_recovery_gate
           out/test_n47_recovery_gate
+      - name: Test N47 recovery helper supervision
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iinclude tests/host/test_n47_recover_run.c -o out/test_n47_recover_run
+          out/test_n47_recover_run
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB
