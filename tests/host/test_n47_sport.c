@@ -9,6 +9,7 @@
 #include "../../examples/n47-sport/sport_apply.h"
 #include "../../examples/n47-sport/sport_settings.h"
 #include "../../examples/n47-sport/sport_settings_view.h"
+#include "../../examples/n47-sport/sport_settings_keys.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -112,6 +113,20 @@ int main(void)
         assert(n47_settings_adjust(&settings,1)==0);
         n47_settings_view_update(&view,&settings);
         assert(contains(view.root,"250 PS"));
+        {
+            CicFwKeyEventV1 key={sizeof key,CICFW_KEY_DOWN,1,1};
+            assert(n47_settings_key(&view,&settings,&cfg,&key)==N47_SETTINGS_CHANGED);
+            assert(settings.field==N47_SETTING_TORQUE);
+            key.key=CICFW_KEY_CW;
+            assert(n47_settings_key(&view,&settings,&cfg,&key)==N47_SETTINGS_CHANGED);
+            assert(contains(view.root,"500 Nm"));
+            key.key=CICFW_KEY_PUSH;
+            assert(n47_settings_key(&view,&settings,&cfg,&key)==N47_SETTINGS_COMMIT);
+            assert(cfg.power==250 && cfg.torque==500 && !settings.active);
+            assert(n47_settings_begin(&settings,&cfg)==0);
+            key.key=CICFW_KEY_BACK;
+            assert(n47_settings_key(&view,&settings,&cfg,&key)==N47_SETTINGS_CANCEL);
+        }
         lv_obj_update_layout(view.root);
         n47_settings_view_destroy(&view);
         assert(!view.root);
