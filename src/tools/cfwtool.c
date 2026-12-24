@@ -19,11 +19,15 @@
 
 
 /* SHA-256, streaming, fixed-width arithmetic on SH4 and host. */
-#include <stdint.h>
-static uint32_t rr(uint32_t x, unsigned n) { return (x >> n) | (x << (32-n)); }
-static void sha_block(uint32_t *h, const unsigned char *p)
+#include <limits.h>
+#if UINT_MAX != 0xffffffffU
+#error SHA256 requires a 32-bit unsigned int
+#endif
+typedef unsigned int sha_word;
+static sha_word rr(sha_word x, unsigned n) { return (x >> n) | (x << (32-n)); }
+static void sha_block(sha_word *h, const unsigned char *p)
 {
-    static const uint32_t k[64] = {
+    static const sha_word k[64] = {
       0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
       0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
       0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
@@ -32,9 +36,9 @@ static void sha_block(uint32_t *h, const unsigned char *p)
       0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
       0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
       0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
-    uint32_t w[64],a,b,c,d,e,f,g,z,t,u;
+    sha_word w[64],a,b,c,d,e,f,g,z,t,u;
     unsigned i;
-    for(i=0;i<16;i++) w[i]=((uint32_t)p[4*i]<<24)|((uint32_t)p[4*i+1]<<16)|((uint32_t)p[4*i+2]<<8)|p[4*i+3];
+    for(i=0;i<16;i++) w[i]=((sha_word)p[4*i]<<24)|((sha_word)p[4*i+1]<<16)|((sha_word)p[4*i+2]<<8)|p[4*i+3];
     for(i=16;i<64;i++) {
         t=w[i-15]; u=w[i-2];
         w[i]=w[i-16]+(rr(t,7)^rr(t,18)^(t>>3))+w[i-7]+(rr(u,17)^rr(u,19)^(u>>10));
@@ -49,21 +53,29 @@ static void sha_block(uint32_t *h, const unsigned char *p)
 }
 static int sha_file(const char *path, char out[65])
 {
-    uint32_t h[8]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
-    uint64_t len=0;
+    sha_word h[8]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+    sha_word bits_hi=0, bits_lo=0, previous;
     unsigned char p[64];
     size_t n;
     unsigned i;
     FILE *f=fopen(path,"rb");
     if(!f) return 1;
-    while((n=fread(p,1,64,f))==64) { len+=64; sha_block(h,p); }
+    while((n=fread(p,1,64,f))==64) {
+        previous=bits_lo; bits_lo+=512U;
+        if(bits_lo<previous) ++bits_hi;
+        sha_block(h,p);
+    }
     if(ferror(f)) { fclose(f); return 1; }
     if(fclose(f)) return 1;
-    len=(len+n)*8;
+    previous=bits_lo; bits_lo+=(sha_word)n*8U;
+    if(bits_lo<previous) ++bits_hi;
     p[n++]=0x80;
     if(n>56) { memset(p+n,0,64-n); sha_block(h,p); n=0; }
     memset(p+n,0,56-n);
-    for(i=0;i<8;i++) p[63-i]=(unsigned char)(len>>(8*i));
+    for(i=0;i<4;i++) {
+        p[63-i]=(unsigned char)(bits_lo>>(8*i));
+        p[59-i]=(unsigned char)(bits_hi>>(8*i));
+    }
     sha_block(h,p);
     for(i=0;i<8;i++) sprintf(out+8*i,"%08lx",(unsigned long)h[i]);
     return 0;
