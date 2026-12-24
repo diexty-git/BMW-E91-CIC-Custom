@@ -101,6 +101,18 @@ int main(void)
         n47_panel_update(&panel,0,0,0,0);
         assert(!panel.power.valid && !panel.torque.valid);
         assert(!strcmp(lv_label_get_text(panel.power_text),"-- PS"));
+        memset(&d,0,sizeof d);
+        d.status[N47_RPM]=N47_VALID; d.value[N47_RPM]=2600;
+        d.status[N47_COOLANT_C]=N47_VALID; d.value[N47_COOLANT_C]=88;
+        d.boost_valid=1; d.boost_bar=0.49;
+        n47_panel_snapshot(&panel,&d);
+        assert(!strcmp(lv_label_get_text(panel.metrics[0]),"Boost: 0.49 bar"));
+        assert(!strcmp(lv_label_get_text(panel.metrics[3]),"Coolant: 88 C"));
+        assert(!strcmp(lv_label_get_text(panel.metrics[5]),"Engine speed: 2600 rpm"));
+        assert(!strcmp(lv_label_get_text(panel.metrics[1]),"Rail: --"));
+        d.status[N47_RPM]=N47_STALE;
+        n47_panel_snapshot(&panel,&d);
+        assert(!strcmp(lv_label_get_text(panel.metrics[5]),"Engine speed: --"));
         n47_panel_destroy(&panel);
         assert(!panel.root);
     }

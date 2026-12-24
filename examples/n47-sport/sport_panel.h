@@ -2,6 +2,7 @@
 #define N47_SPORT_PANEL_H
 #include "sport_dial.h"
 #include "sport_style.h"
+#include "cicfw/n47_display.h"
 #include <string.h>
 #include <stdio.h>
 typedef struct { lv_obj_t *root,*power_text,*torque_text,*metrics[6]; N47SportDial power,torque; } N47SportPanel;
@@ -78,5 +79,30 @@ static void n47_panel_update(N47SportPanel *p,int power,int power_valid,int torq
     else lv_label_set_text(p->power_text,"-- PS");
     if(torque_valid) lv_label_set_text_fmt(p->torque_text,"%d Nm",torque);
     else lv_label_set_text(p->torque_text,"-- Nm");
+}
+static void n47_panel_metric(lv_obj_t *label,const char *name,const char *unit,
+                             double value,int valid,double low,double high,int decimals)
+{
+    char text[64];
+    if(!valid || !(value>=low && value<=high))
+        snprintf(text,sizeof text,"%s: --",name);
+    else
+        snprintf(text,sizeof text,"%s: %.*f %s",name,decimals,value,unit);
+    if(strcmp(lv_label_get_text(label),text)) lv_label_set_text(label,text);
+}
+static void n47_panel_snapshot(N47SportPanel *p,const CicFwN47Display *d)
+{
+    int pv,tv;
+    if(!p || !p->root || !d) return;
+    pv=d->power_valid && d->ps>=0 && d->ps<=1000;
+    tv=d->status[N47_TORQUE_NM]==N47_VALID &&
+       d->value[N47_TORQUE_NM]>=0 && d->value[N47_TORQUE_NM]<=1000;
+    n47_panel_update(p,pv?(int)(d->ps+0.5):0,pv,
+                     tv?(int)(d->value[N47_TORQUE_NM]+0.5):0,tv);
+    n47_panel_metric(p->metrics[0],"Boost","bar",d->boost_bar,d->boost_valid,-2,5,2);
+    n47_panel_metric(p->metrics[2],"Oil","C",d->value[N47_OIL_C],d->status[N47_OIL_C]==N47_VALID,-50,180,0);
+    n47_panel_metric(p->metrics[3],"Coolant","C",d->value[N47_COOLANT_C],d->status[N47_COOLANT_C]==N47_VALID,-50,150,0);
+    n47_panel_metric(p->metrics[4],"Intake air","C",d->value[N47_INTAKE_C],d->status[N47_INTAKE_C]==N47_VALID,-50,150,0);
+    n47_panel_metric(p->metrics[5],"Engine speed","rpm",d->value[N47_RPM],d->status[N47_RPM]==N47_VALID,0,6500,0);
 }
 #endif
