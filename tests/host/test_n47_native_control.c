@@ -17,6 +17,9 @@ int main(void){
     h.enter_fullscreen=noop;h.request_leave_fullscreen=leave_;h.spawn_logged=oldspawn;
     h.spawn_logged_ipc=spawn_;h.dir=h.data_dir=h.gfx_library="/test";
     assert(!n47_control_start(&c,&h));
-    while(n47_control_cancel(&c))usleep(1000);
+    assert(!pthread_mutex_lock(&c.lock));
+    assert(!n47_control_cancel(&c));
+    assert(!n47_control_cancel(&c));
+    pthread_mutex_unlock(&c.lock);
     assert(!n47_control_join(&c) && leaves==1);return 0;
 }

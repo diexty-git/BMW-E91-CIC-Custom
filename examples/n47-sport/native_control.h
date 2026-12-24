@@ -6,12 +6,14 @@
 typedef struct {
     pthread_mutex_t lock;pthread_t thread;
     N47NativeMailbox mailbox;N47NativeLifecycle lifecycle;
-    const CicFwHostV1 *host;int cancel,done,result;
+    const CicFwHostV1 *host;int cancel_fd[2];int done,result;
 } N47NativeControl;
 static int n47_control_cancelled(void *p)
 {
-    N47NativeControl *c=p;int r;
-    pthread_mutex_lock(&c->lock);r=c->cancel;pthread_mutex_unlock(&c->lock);return r;
+    N47NativeControl *c=p;unsigned char b;ssize_t r;
+    r=read(c->cancel_fd[0],&b,1);
+    /* EOF is sticky; no shared flag or HMI mutex required. */
+    return r>=0 || (errno!=EAGAIN && errno!=EWOULDBLOCK && errno!=EINTR);
 }
 static void *n47_control_main(void *p)
 {
@@ -25,23 +27,30 @@ static int n47_control_start(N47NativeControl *c,const CicFwHostV1 *h)
 {
     if(!c || !n47_native_supported(h))return -1;
     memset(c,0,sizeof *c);c->host=h;
-    if(pthread_mutex_init(&c->lock,NULL))return -1;
-    if(n47_mailbox_init(&c->mailbox)){pthread_mutex_destroy(&c->lock);return -1;}
+    if(pipe(c->cancel_fd))return -1;
+    if(fcntl(c->cancel_fd[0],F_SETFL,O_NONBLOCK)<0 ||
+       fcntl(c->cancel_fd[0],F_SETFD,FD_CLOEXEC)<0 ||
+       fcntl(c->cancel_fd[1],F_SETFD,FD_CLOEXEC)<0){
+        close(c->cancel_fd[0]);close(c->cancel_fd[1]);return -1;
+    }
+    if(pthread_mutex_init(&c->lock,NULL)){close(c->cancel_fd[0]);close(c->cancel_fd[1]);return -1;}
+    if(n47_mailbox_init(&c->mailbox)){pthread_mutex_destroy(&c->lock);close(c->cancel_fd[0]);close(c->cancel_fd[1]);return -1;}
     if(pthread_create(&c->thread,NULL,n47_control_main,c)){
-        n47_mailbox_destroy(&c->mailbox);pthread_mutex_destroy(&c->lock);return -1;
+        n47_mailbox_destroy(&c->mailbox);pthread_mutex_destroy(&c->lock);close(c->cancel_fd[0]);close(c->cancel_fd[1]);return -1;
     }
     return 0;
 }
-/* Nonblocking cancellation request. Retry on contention from control owner. */
+/* Single control owner closes writer once; worker observes persistent EOF. */
 static int n47_control_cancel(N47NativeControl *c)
 {
-    if(pthread_mutex_trylock(&c->lock))return -1;
-    c->cancel=1;pthread_mutex_unlock(&c->lock);return 0;
+    if(c->cancel_fd[1]>=0){int fd=c->cancel_fd[1];c->cancel_fd[1]=-1;return close(fd);}
+    return 0;
 }
 static int n47_control_join(N47NativeControl *c)
 {
     if(pthread_join(c->thread,NULL))return -1;
     if(c->lifecycle.renderer.pid || c->lifecycle.recovery_pid)return -1;
+    n47_control_cancel(c);close(c->cancel_fd[0]);
     n47_mailbox_destroy(&c->mailbox);pthread_mutex_destroy(&c->lock);
     return c->result;
 }
