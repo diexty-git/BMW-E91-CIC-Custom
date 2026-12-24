@@ -1,7 +1,17 @@
 #ifndef N47_SPORT_STYLE_H
 #define N47_SPORT_STYLE_H
 #include "cicfw/ui.h"
-/* Private Sport Displays layout; no shared SDK changes. */
+/* Private Sport Displays presentation settings; no shared SDK changes.
+ * Gauge limits are presentation limits, not engine plausibility limits. */
+enum { N47_SPORT_POWER_MAX=300, N47_SPORT_TORQUE_MAX=600 };
+static void n47_sport_create_tiles(CicFwUi *ui,lv_obj_t **power,lv_obj_t **torque,
+                                  lv_obj_t **rpm,lv_obj_t **boost)
+{
+    *power=cicfw_ui_gauge(ui,"Estimated power (PS)",0,N47_SPORT_POWER_MAX);
+    *torque=cicfw_ui_gauge(ui,"Torque (Nm)",0,N47_SPORT_TORQUE_MAX);
+    *rpm=cicfw_ui_card(ui,"Engine speed","--","rpm",0);
+    *boost=cicfw_ui_card(ui,"Boost","--","bar",0);
+}
 static void n47_sport_layout(CicFwUi *ui,lv_obj_t *power,lv_obj_t *torque,
                             lv_obj_t *rpm,lv_obj_t *boost,int width)
 {
