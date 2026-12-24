@@ -23,6 +23,11 @@ jobs:
         run: python3 tools/test_installer_mutations.py
       - name: N47 identity-only policy
         run: python3 -m unittest discover -s tests/host -p test_n47_policy.py -v
+      - name: Build shared LVGL and test Sport Displays
+        run: |
+          python3 tools/build_ui.py --host
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iout/sdk/include -Iinclude tests/host/test_n47_sport.c out/sdk/lib/linux/libcicfw-ui.so.1 out/sdk/lib/linux/libcicfw-lvgl8.so.1 -lm -o out/test_n47_sport
+          LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/test_n47_sport
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB
