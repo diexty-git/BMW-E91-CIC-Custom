@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add bounded single-owner N47 bridge queue, discard pending keys on visibility transitions and fail closed with terminal STOP on overflow. Transport synchronization remains separate.
+
 - Add experimental fixed-size N47 input bridge protocol for normalized key, visibility and stop messages, with strict decoding and host tests. No IPC transport or native module yet.
 
 - Document the N47 target build gate and publish the Linux-only smoke executable as a distinctly labelled CI artifact; check target recipe syntax.
