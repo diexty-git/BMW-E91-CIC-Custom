@@ -224,3 +224,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Track positive child reap independently of session result, allowing recovery eligibility after confirmed emergency cleanup while rejecting ECHILD.
 
 - Add worker-only bounded recovery helper launch and wait supervision; preserve unresolved PID. Not yet wired to menu or packaged for QNX.
+
+- Integrate worker renderer session and recovery helper with sticky failure blocking and retained child ownership. Host integration test uses real forked mock children. Menu remains disabled.
