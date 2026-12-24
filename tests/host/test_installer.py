@@ -444,6 +444,36 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('SLOTS_SAME', log)
         self.assertIn('UP_TO_DATE_NO_REBOOT', log)
 
+    def test_flash_write_failure_restores_verified_snapshot(self):
+        rc, log = self.run_installer()
+        self.assertEqual(rc, 0, log)
+        old = {name: (self.flash / name).read_bytes()
+               for name in ('CFW.so', 'CFW.xml', 'CFW.manifest')}
+        pay = self.usb / 'CFW'
+        (pay / 'CFW.so').write_bytes(b'new-so')
+        (pay / 'CFW.xml').write_bytes(b'<new/>')
+        (pay / 'runtime.so').write_bytes(b'new-runtime')
+        # Fail exactly the first XML activation, after the SO was replaced.
+        real_mv = shutil.which('mv')
+        self.assertIsNotNone(real_mv)
+        marker = self.t / 'failed-once'
+        mock = self.t / 'bin/mv'
+        mock.write_text('#!/bin/sh\n'
+                        'case "$*" in *".CFW.xml.new"*)\n'
+                        ' if [ ! -f "%s" ]; then touch "%s"; exit 1; fi;;\n'
+                        'esac\nexec "%s" "$@"\n' %
+                        (marker.as_posix(), marker.as_posix(), real_mv))
+        mock.chmod(0o755)
+        rc, log = self.run_installer()
+        self.assertEqual(rc, 86, log)
+        self.assertTrue(marker.exists())
+        self.assertIn('FLASH_ROLLBACK_RESULT 1', log)
+        self.assertIn('RUNTIME_ROLLBACK_RESULT 1', log)
+        for name, data in old.items():
+            self.assertEqual((self.flash / name).read_bytes(), data)
+        self.assertEqual((self.hdd / 'runtime.so').read_bytes(), b'rt1')
+        self.assertNotIn('INSTALLED_REBOOTING', log)
+
     def test_update_backs_up_old_flash(self):
         self.run_installer()
         (self.usb / 'CFW/CFW.so').write_bytes(b'so2')
