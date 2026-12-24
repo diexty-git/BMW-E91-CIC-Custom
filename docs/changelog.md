@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Experimental N47 report export helper writes validated raw identity to a caller-verified USB directory without overwriting existing reports; host tests only, not wired to the UI.
+
 - Experimental N47 diagnostic controller connects the LVGL view to a manually triggered worker, defers exit while cancellation is pending and rejects destruction during an active job.
 
 - Experimental N47 diagnostic LVGL view shows identity response, timeout, cancellation and failure without asserting ECU compatibility.

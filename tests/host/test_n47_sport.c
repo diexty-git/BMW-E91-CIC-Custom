@@ -21,6 +21,7 @@
 #include "../../examples/n47-sport/sport_diag_job.h"
 #include "../../examples/n47-sport/sport_diag_view.h"
 #include "../../examples/n47-sport/sport_diag_controller.h"
+#include "../../examples/n47-sport/sport_report_export.h"
 static unsigned mock_identify(int (*cancel)(void *),void *ctx,CicFwDiagFrame *f)
 {
     while(!cancel(ctx)) usleep(1000);
@@ -201,6 +202,26 @@ int main(void)
         n47_diag_job_cancel(&other);
         assert(n47_diag_exclusive_join(&other,NULL,NULL)==0);
         assert(state==42 && identity.size==0);
+    }
+    {
+        char dir[]="/tmp/n47-report-XXXXXX",path[512],buf[128];
+        CicFwDiagFrame f;
+        FILE *stream;
+        memset(&f,0,sizeof f);
+        f.source=0x12; f.target=0xf7; f.size=3;
+        f.bytes[0]=0x5a; f.bytes[1]=0x80; f.bytes[2]=0x41;
+        assert(mkdtemp(dir));
+        assert(n47_report_export(dir,&f)==0);
+        assert(n47_report_export(dir,&f)==-1);
+        snprintf(path,sizeof path,"%s/N47_DDE_IDENTITY.TXT",dir);
+        stream=fopen(path,"r"); assert(stream);
+        assert(fgets(buf,sizeof buf,stream));
+        assert(strstr(buf,"5A8041"));
+        assert(fclose(stream)==0);
+        assert(unlink(path)==0);
+        f.size=0;
+        assert(n47_report_export(dir,&f)==-1);
+        assert(rmdir(dir)==0);
     }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
