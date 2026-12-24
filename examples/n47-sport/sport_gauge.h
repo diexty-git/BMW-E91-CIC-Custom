@@ -11,4 +11,18 @@ static int n47_gauge_angle(int value,int maximum)
     if(value>maximum) value=maximum;
     return 1500+(value*2400+maximum/2)/maximum;
 }
+/* Triangle points in screen coordinates, tip inward, base on outer rim.
+ * Uses LVGL fixed-point trig via the caller's sine/cosine values (Q15). */
+typedef struct { int x,y; } N47GaugePoint;
+static void n47_gauge_triangle(int cx,int cy,int radius,int cosine,int sine,
+                               N47GaugePoint p[3])
+{
+    int inner=radius-16, half=7;
+    p[0].x=cx+inner*cosine/32768;
+    p[0].y=cy+inner*sine/32768;
+    p[1].x=cx+(radius*cosine-half*sine)/32768;
+    p[1].y=cy+(radius*sine+half*cosine)/32768;
+    p[2].x=cx+(radius*cosine+half*sine)/32768;
+    p[2].y=cy+(radius*sine-half*cosine)/32768;
+}
 #endif

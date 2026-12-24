@@ -27,6 +27,17 @@ int main(void)
     assert(n47_gauge_angle(-1,200)==1500);
     assert(n47_gauge_angle(1,0)==-1);
     assert(n47_gauge_angle(200,400)==2700);
+    {
+        N47GaugePoint p[3];
+        n47_gauge_triangle(100,100,80,32768,0,p);
+        assert(p[0].x==164 && p[0].y==100);
+        assert(p[1].x==180 && p[1].y==107);
+        assert(p[2].x==180 && p[2].y==93);
+        n47_gauge_triangle(100,100,80,0,-32768,p);
+        assert(p[0].x==100 && p[0].y==36);
+        assert(p[1].x==107 && p[1].y==20);
+        assert(p[2].x==93 && p[2].y==20);
+    }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
     lv_disp_drv_init(&driver);
