@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Experimental N47 diagnostic controller connects the LVGL view to a manually triggered worker, defers exit while cancellation is pending and rejects destruction during an active job.
+
 - Experimental N47 diagnostic LVGL view shows identity response, timeout, cancellation and failure without asserting ECU compatibility.
 
 - Experimental N47 Sport Displays: diagnostic worker, process-local session gate, identity-only MOIP integration and bounded raw identity report. Host prototype; no confirmed N47 live-data mapping or vehicle validation.

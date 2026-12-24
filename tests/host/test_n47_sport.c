@@ -20,6 +20,7 @@
 #include "../../examples/n47-sport/sport_refresh.h"
 #include "../../examples/n47-sport/sport_diag_job.h"
 #include "../../examples/n47-sport/sport_diag_view.h"
+#include "../../examples/n47-sport/sport_diag_controller.h"
 static unsigned mock_identify(int (*cancel)(void *),void *ctx,CicFwDiagFrame *f)
 {
     while(!cancel(ctx)) usleep(1000);
@@ -207,6 +208,25 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47DiagController c;
+        CicFwKeyEventV1 key={sizeof key,CICFW_KEY_PUSH,1,1};
+        unsigned tries;
+        assert(n47_diag_controller_create(&c,previous,mock_identify)==0);
+        assert(!c.active);
+        assert(n47_diag_controller_key(&c,&key)==0 && c.active);
+        assert(n47_diag_controller_key(&c,&key)==0);
+        assert(n47_diag_controller_destroy(&c)==-1);
+        key.key=CICFW_KEY_BACK;
+        assert(n47_diag_controller_key(&c,&key)==0);
+        for(tries=0;tries<2000 && c.active;tries++) {
+            assert(n47_diag_controller_refresh(&c)>=0);
+            usleep(1000);
+        }
+        assert(!c.active);
+        assert(n47_diag_controller_key(&c,&key)==1);
+        assert(n47_diag_controller_destroy(&c)==0);
+    }
     {
         N47DiagView view;
         CicFwN47Session session={N47_IDLE,0};
