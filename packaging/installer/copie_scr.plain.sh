@@ -261,6 +261,21 @@ if [ -d "$DIR" ]; then
  flush
 fi
 
+# Restore only the runtime files touched by this transaction.
+restore_runtime() {
+ RR=1
+ for RF in runtime.so libcicfw-gfx.so LVGL-LICENCE.txt pkg.sh; do
+  if [ -n "$HD" ] && [ -f "$HD/$RF" ]; then
+   RM=644
+   [ "$RF" = pkg.sh ] && RM=755
+   inst "$HD/$RF" "$DIR/$RF" "$RM" || RR=0
+  else
+   rm -f "$DIR/$RF" || RR=0
+  fi
+ done
+ echo "RUNTIME_ROLLBACK_RESULT $RR"
+ flush
+}
 # ---- 2a. HDD ----
 prog "20 INSTALANDO RUNTIME / INSTALLING RUNTIME"
 mkdir -p "$DIR" "$DIR/data" "$DIR/logs" || { echo NO_HDD_DIR; flush; exit 82; }
@@ -271,10 +286,10 @@ if [ -f "$DIR/pkg.lock" ]; then
  ls -l "$DIR/pkg.lock"
  rm -f "$DIR/pkg.lock" && echo "STALE_PKG_LOCK_REMOVED" || echo "STALE_PKG_LOCK_REMOVE_FAILED"
 fi
-inst "$PAY/runtime.so" "$DIR/runtime.so" 644 || { flush; exit 82; }
-inst "$PAY/libcicfw-gfx.so" "$DIR/libcicfw-gfx.so" 644 || { flush; exit 82; }
-inst "$PAY/LVGL-LICENCE.txt" "$DIR/LVGL-LICENCE.txt" 644 || { flush; exit 82; }
-inst "$PAY/pkg.sh" "$DIR/pkg.sh" 755 || { flush; exit 82; }
+inst "$PAY/runtime.so" "$DIR/runtime.so" 644 || { restore_runtime; flush; exit 82; }
+inst "$PAY/libcicfw-gfx.so" "$DIR/libcicfw-gfx.so" 644 || { restore_runtime; flush; exit 82; }
+inst "$PAY/LVGL-LICENCE.txt" "$DIR/LVGL-LICENCE.txt" 644 || { restore_runtime; flush; exit 82; }
+inst "$PAY/pkg.sh" "$DIR/pkg.sh" 755 || { restore_runtime; flush; exit 82; }
 
 # ---- 2b. flash ----
 prog "50 INSTALANDO PLUGIN CFW / INSTALLING CFW PLUGIN"
@@ -285,10 +300,10 @@ if [ "$PCHG" = 1 ]; then
  # Sin case dentro de $( ): el pdksh del CIC no lo parsea (syntax error `;;').
  efs_free
  if [ -z "$FREE" ]; then
-  echo "EFS_FREE_UNKNOWN"; flush; exit 87
+  echo "EFS_FREE_UNKNOWN"; restore_runtime; flush; exit 87
  fi
  if [ "$FREE" -lt "$MIN_FREE_KB" ]; then
-  echo "EFS_FULL_NO_CHANGE (necesita $MIN_FREE_KB KiB)"; flush; exit 87
+  echo "EFS_FULL_NO_CHANGE (necesita $MIN_FREE_KB KiB)"; restore_runtime; flush; exit 87
  fi
  # Refuse partial pre-existing installations: recovery needs a known baseline.
  BASE_COUNT=0
@@ -296,11 +311,11 @@ if [ "$PCHG" = 1 ]; then
   [ -f "$TARGET/CFW.$S" ] && BASE_COUNT=$((BASE_COUNT + 1))
  done
  if [ "$BASE_COUNT" != 0 ] && [ "$BASE_COUNT" != 3 ]; then
-  echo "PARTIAL_BASELINE_NO_FLASH_CHANGE"; flush; exit 84
+  echo "PARTIAL_BASELINE_NO_FLASH_CHANGE"; restore_runtime; flush; exit 84
  fi
- backup || { echo BACKUP_FAILED_NO_CHANGE; flush; exit 84; }
+ backup || { echo BACKUP_FAILED_NO_CHANGE; restore_runtime; flush; exit 84; }
  flush
- rw || { echo REMOUNT_RW_FAIL_NO_CHANGE; flush; exit 85; }
+ rw || { echo REMOUNT_RW_FAIL_NO_CHANGE; restore_runtime; flush; exit 85; }
  OK=1
  mkdir -p "$TARGET" || OK=0
  for S in so xml manifest; do
@@ -336,6 +351,7 @@ if [ "$PCHG" = 1 ]; then
   fi
   rm -f "$TARGET"/.CFW.*.new
   echo "FLASH_ROLLBACK_RESULT $RESTORED"
+  [ "$RESTORED" = 1 ] && restore_runtime
  fi
  ro || { echo "REMOUNT_RO_FAILED"; flush; exit 86; }
  if [ "$OK" != 1 ]; then echo "PLUGIN_WRITE_FAILED (ver CFWBACKUP)"; ls -l "$TARGET"; flush; exit 86; fi
