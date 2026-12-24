@@ -2,6 +2,7 @@
 #define CICFW_N47_WORKER_H
 #include "cicfw/n47_policy.h"
 #include "cicfw/n47_session.h"
+#include <string.h>
 
 /* Experimental worker contract. All callbacks must respect the absolute
  * deadline; receive returns 1 frame, 0 timeout, -1 error. Open transfers
@@ -15,7 +16,7 @@ typedef struct {
     int (*cancelled)(void *);
 } CicFwN47Transport;
 
-static unsigned cicfw_n47_run_identity(const CicFwN47Transport *t, void *ctx)
+static unsigned cicfw_n47_run_identity(const CicFwN47Transport *t, void *ctx, CicFwDiagFrame *identity)
 {
     static const unsigned char req[2]={0x1a,0x80};
     CicFwN47Session s={N47_IDLE,0};
@@ -23,6 +24,7 @@ static unsigned cicfw_n47_run_identity(const CicFwN47Transport *t, void *ctx)
     cicfw_u32 deadline;
     unsigned count=0;
     int rc;
+    if (identity) memset(identity,0,sizeof *identity);
     if (!t || !t->open || !t->send || !t->receive || !t->close ||
         !t->clock || !t->cancelled) return N47_FAILED;
     if (t->cancelled(ctx)) return N47_CANCELLED;
@@ -38,6 +40,12 @@ static unsigned cicfw_n47_run_identity(const CicFwN47Transport *t, void *ctx)
         if (++count>64u) { s.state=N47_FAILED; break; }
         rc=t->receive(ctx,&frame,deadline);
         cicfw_n47_step(&s,t->clock(ctx),rc==1?&frame:0,t->cancelled(ctx),rc<0 || rc>1);
+        if (s.state==N47_DONE && identity) {
+            identity->source=frame.source;
+            identity->target=frame.target;
+            identity->size=frame.size;
+            memcpy(identity->bytes,frame.bytes,frame.size);
+        }
         if (rc==0 && s.state==N47_WAIT) s.state=N47_TIMEOUT;
     }
     t->close(ctx);
