@@ -137,15 +137,31 @@ trap 'RC=$?; if [ "$RC" != 0 ]; then prog "ERR ERROR $RC - VER / SEE CFWINSTALL.
 date 2>/dev/null
 prog "2 INICIANDO / STARTING"
 rm -f "$SPLOWN"
+# ---- ayudante (comparar bytes, reinicio limpio) desde el USB ----
+cp "$PAY/cfwtool" "$V" && chmod 755 "$V" || { echo NO_HELPER; flush; exit 81; }
+"$V" verify "$V" "$PAY/cfwtool" || { echo HELPER_BAD; flush; exit 81; }
+# Verify the fixed payload against the build-time digest list before running splash or scripts.
+EXPECTED_HASHES='@PAYLOAD_HASHES@'
+for F in CFW.so CFW.xml CFW.manifest runtime.so libcicfw-gfx.so LVGL-LICENCE.txt pkg.sh slots.sh cfwtool slot.xml slot.manifest cfwsplash; do
+ [ "$F" = cfwsplash ] && [ ! -f "$PAY/$F" ] && continue
+ EXPECTED=
+ while read -r HASH NAME; do
+  [ "$NAME" = "$F" ] && EXPECTED="$HASH"
+ done <<EOF
+$EXPECTED_HASHES
+EOF
+ [ "${#EXPECTED}" = 64 ] || { echo "HASH_MISSING $F"; exit 81; }
+ ACTUAL=$("$V" sha256 "$PAY/$F") || { echo "HASH_READ_FAIL $F"; exit 81; }
+ [ "$ACTUAL" = "$EXPECTED" ] || { echo "HASH_MISMATCH $F"; exit 81; }
+done
+echo PAYLOAD_SHA256_OK
 if [ -f "$PAY/cfwsplash" ]; then
  cp "$PAY/cfwsplash" "$SPL" && chmod 755 "$SPL" && {
   LD_LIBRARY_PATH=/usr/lib:/lib:/lib/dll:/proc/boot:$LD_LIBRARY_PATH "$SPL" --progress "$PROG" --owner "$SPLOWN" </dev/null >/dev/null 2>&1 &
   SPLPID=$!; echo "SPLASH_STARTED"; }
 fi
 
-# ---- ayudante (comparar bytes, reinicio limpio) desde el USB ----
-cp "$PAY/cfwtool" "$V" && chmod 755 "$V" || { echo NO_HELPER; flush; exit 81; }
-"$V" verify "$V" "$PAY/cfwtool" || { echo HELPER_BAD; flush; exit 81; }
+
 CHANGED=0
 
 # inst SRC DST MODE: copia solo si difiere, verifica y renombra
