@@ -166,6 +166,9 @@ typedef struct CicFwHostV1 {
     int (*hmi_screen)(void *ctx, const CicFwHmiScreenV1 *screen);
     int (*hmi_options)(void *ctx, const CicFwHmiOptionsV1 *options);
     int (*hmi_popup)(void *ctx, const CicFwHmiPopupV1 *popup);
+    /* Optional worker-only launch: map caller-owned IPC fd to child fd 3.
+     * Check struct_size and pointer. Caller closes source after return. */
+    int (*spawn_logged_ipc)(void *ctx, const char *path, char *const argv[], int ipc_fd);
 } CicFwHostV1;
 
 /*

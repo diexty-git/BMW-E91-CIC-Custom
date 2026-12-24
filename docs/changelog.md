@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add optional tail callback spawn_logged_ipc to native host ABI, forwarding explicit IPC mapping through runtime. Existing callbacks unchanged; target SDK validation pending.
+
 - Add internal QNX log spawn variant with explicit child descriptor 3 mapping. Legacy three-descriptor spawn path retained. Not exposed to modules until target SDK semantics and tests are established.
 
 - Document native renderer launch contract and descriptor inheritance blocker: existing spawn_logged maps only standard descriptors and closes stdin; do not assume private IPC inheritance on QNX.

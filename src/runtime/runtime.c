@@ -989,6 +989,7 @@ static CicFwStatus rt_attach(void *context, void *native_app)
         env.hmi_options = mod_options;
         env.hmi_popup = mod_popup;
         env.spawn_logged = cf_log_spawn;
+        env.spawn_logged_ipc = cf_log_spawn_ipc;
         env.parcel_bytes = cf_hmi_parcel_bytes;
         env.native_app = native_app;
         env.gfx_library = CICFW_GFX_LIBRARY;

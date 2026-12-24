@@ -107,6 +107,11 @@ static int h_spawn_logged(void *ctx, const char *path, char *const argv[])
     return g_env.spawn_logged(((CfMod *)ctx)->id, path, argv);
 }
 
+static int h_spawn_logged_ipc(void *ctx, const char *path, char *const argv[], int ipc_fd)
+{
+    return g_env.spawn_logged_ipc(((CfMod *)ctx)->id, path, argv, ipc_fd);
+}
+
 /* Opaque callback token, never a retained HMI Parcel. Only the decoded
  * language is needed for modules opened after the initial model update. */
 static unsigned char language_bytes[6] = {0, 1, 0, 0, 0, 0};
@@ -211,6 +216,7 @@ int cf_mod_open(const char *id, const char *dir, const char *lib)
     d->host.request_leave_fullscreen = g_env.request_leave_fullscreen ? h_request_leave : 0;
     d->host.data_dir = d->data_dir;
     d->host.spawn_logged = g_env.spawn_logged ? h_spawn_logged : 0;
+    d->host.spawn_logged_ipc = g_env.spawn_logged_ipc ? h_spawn_logged_ipc : 0;
     d->self = 0;
     d->nrows = 0;
     if (d->m->init(&d->host, &d->self) != 0)
