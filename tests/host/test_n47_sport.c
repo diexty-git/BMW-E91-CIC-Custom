@@ -60,6 +60,15 @@ int main(void)
         assert(n47_dial_color(&dial,0x1000000UL)==-1);
         n47_dial_update(&dial,50,1);
         assert(dial.needle->opa==LV_OPA_COVER && dial.needle->end_value==50);
+        n47_dial_triangle(&dial,1);
+        assert(dial.triangle && dial.needle->opa==LV_OPA_TRANSP);
+        n47_dial_update(&dial,100,1);
+        assert(dial.valid && dial.value==100 && dial.needle->opa==LV_OPA_TRANSP);
+        n47_dial_update(&dial,0,0);
+        assert(!dial.valid);
+        n47_dial_triangle(&dial,0);
+        n47_dial_update(&dial,50,1);
+        assert(dial.needle->opa==LV_OPA_COVER);
         lv_obj_del(dial.meter);
     }
     assert(n47_sport_create(&v,800,480)==-1);

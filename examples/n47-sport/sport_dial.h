@@ -1,10 +1,34 @@
 #ifndef N47_SPORT_DIAL_H
 #define N47_SPORT_DIAL_H
 #include "cicfw/ui.h"
-typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle, *arc, *shade, *rim; lv_meter_scale_t *scale; int maximum; } N47SportDial;
+#include "sport_gauge.h"
+typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle, *arc, *shade, *rim; lv_meter_scale_t *scale; int maximum, triangle, value, valid; } N47SportDial;
 static unsigned long n47_dial_dim(unsigned long rgb)
 {
     return ((rgb & 0xfcfcfcUL)>>2);
+}
+/* Draw the optional pointer after the meter has drawn its scales. */
+static void n47_dial_draw_pointer(lv_event_t *e)
+{
+    N47SportDial *d=lv_event_get_user_data(e);
+    lv_draw_ctx_t *ctx;
+    lv_area_t a;
+    lv_point_t points[3];
+    N47GaugePoint p[3];
+    lv_draw_rect_dsc_t desc;
+    int angle,radius,i;
+    if(!d->triangle || !d->valid) return;
+    ctx=lv_event_get_draw_ctx(e);
+    lv_obj_get_coords(d->meter,&a);
+    radius=lv_obj_get_width(d->meter)/2-12;
+    angle=(n47_gauge_angle(d->value,d->maximum)+5)/10;
+    n47_gauge_triangle((a.x1+a.x2)/2,(a.y1+a.y2)/2,radius,
+                       lv_trigo_sin((angle+90)%360),lv_trigo_sin(angle%360),p);
+    for(i=0;i<3;i++) { points[i].x=p[i].x; points[i].y=p[i].y; }
+    lv_draw_rect_dsc_init(&desc);
+    desc.bg_color=lv_color_hex(0xffefd8);
+    desc.bg_opa=LV_OPA_COVER;
+    lv_draw_polygon(ctx,&desc,points,3);
 }
 /* Experimental standalone dial; parent owns the LVGL object. */
 static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum,unsigned long rgb)
@@ -13,6 +37,7 @@ static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum
     lv_meter_indicator_t *arc;
     if(!d || !parent || size<100 || size>480 || maximum<4 || maximum>10000) return -1;
     d->maximum=maximum;
+    d->triangle=0; d->value=0; d->valid=0;
     d->meter=lv_meter_create(parent);
     lv_obj_set_size(d->meter,size,size);
     lv_obj_set_style_bg_opa(d->meter,LV_OPA_TRANSP,0);
@@ -33,16 +58,26 @@ static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum
     d->needle=lv_meter_add_needle_line(d->meter,scale,3,lv_color_hex(0xffefd8),-5);
     d->scale=scale; d->arc=arc;
     d->needle->opa=LV_OPA_TRANSP;
+    lv_obj_add_event_cb(d->meter,n47_dial_draw_pointer,LV_EVENT_DRAW_POST,d);
     return 0;
 }
 static void n47_dial_update(N47SportDial *d,int value,int valid)
 {
     if(!d || !d->meter) return;
+    d->valid=!!valid;
     if(!valid) { d->needle->opa=LV_OPA_TRANSP; lv_obj_invalidate(d->meter); return; }
     if(value<0) value=0;
     if(value>d->maximum) value=d->maximum;
     lv_meter_set_indicator_value(d->meter,d->needle,value);
-    d->needle->opa=LV_OPA_COVER;
+    d->value=value;
+    d->needle->opa=d->triangle?LV_OPA_TRANSP:LV_OPA_COVER;
+    lv_obj_invalidate(d->meter);
+}
+static void n47_dial_triangle(N47SportDial *d,int enabled)
+{
+    if(!d || !d->meter) return;
+    d->triangle=!!enabled;
+    d->needle->opa=(d->valid && !d->triangle)?LV_OPA_COVER:LV_OPA_TRANSP;
     lv_obj_invalidate(d->meter);
 }
 static int n47_dial_color(N47SportDial *d,unsigned long rgb)
