@@ -5,6 +5,7 @@
 #include "../../examples/n47-sport/sport_panel.h"
 #include "../../examples/n47-sport/sport_input.h"
 #include "../../examples/n47-sport/sport_config.h"
+#include "../../examples/n47-sport/sport_storage.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -62,6 +63,19 @@ int main(void)
         assert(n47_config_parse("version=1\ntheme=99\npage=0\npower=200\ntorque=400\n",&loaded)==-1);
         assert(loaded.theme==6);
         assert(n47_config_format(&c,buf,4)==-1);
+        {
+            char dir[]="/tmp/n47-config-XXXXXX";
+            char path[256];
+            assert(mkdtemp(dir));
+            assert(n47_storage_save(dir,&c)==0);
+            assert(n47_storage_load(dir,&loaded)==0 && loaded.power==500);
+            c.power=501;
+            assert(n47_storage_save(dir,&c)==-1);
+            assert(n47_storage_load(dir,&loaded)==0 && loaded.power==500);
+            snprintf(path,sizeof path,"%s/sport_config.ini",dir);
+            assert(unlink(path)==0);
+            assert(rmdir(dir)==0);
+        }
         c.power=501;
         assert(n47_config_format(&c,buf,sizeof buf)==-1);
     }
