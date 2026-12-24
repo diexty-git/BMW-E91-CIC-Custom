@@ -1,4 +1,9 @@
 #include <assert.h>
+#include "../../examples/n47-sport/sport_gfx.h"
+static int gfx_w=1280,gfx_closed,gfx_presented;
+static int mock_gfx_open(void **c,int *w,int *h){*c=&gfx_w;*w=gfx_w;*h=480;return 0;}
+static int mock_gfx_present(void *c,const unsigned char *p,unsigned stride){assert(c==&gfx_w && stride==5120 && p[0]==0x12);gfx_presented++;return 0;}
+static int mock_gfx_close(void *c){assert(c==&gfx_w);gfx_closed++;return 0;}
 #include "../../examples/n47-sport/sport_gauge.h"
 #include "../../examples/n47-sport/sport_dial.h"
 #include "../../examples/n47-sport/sport_view.c"
@@ -224,6 +229,21 @@ int main(void)
         f.size=0;
         assert(n47_report_export(dir,&f)==-1);
         assert(rmdir(dir)==0);
+    }
+    {
+        N47SportGfx g;
+        CicFwGfxV1 api={CICFW_GFX_ABI_MAJOR,sizeof api,mock_gfx_open,mock_gfx_present,mock_gfx_close,NULL,NULL};
+        lv_area_t area={0,0,0,0};
+        lv_color_t pixel;
+        memset(&pixel,0x12,sizeof pixel);
+        assert(n47_gfx_open(&g,&api)==0);
+        assert(n47_gfx_blit(&g,&area,&pixel,0)==0 && !gfx_presented);
+        assert(n47_gfx_blit(&g,&area,&pixel,1)==0 && gfx_presented==1);
+        area.x1=-1;
+        assert(n47_gfx_blit(&g,&area,&pixel,1)==-1);
+        assert(n47_gfx_close(&g)==0 && gfx_closed==1);
+        gfx_w=800;
+        assert(n47_gfx_open(&g,&api)==-1 && gfx_closed==2);
     }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
