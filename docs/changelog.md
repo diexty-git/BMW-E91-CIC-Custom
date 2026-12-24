@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add worker-owned child supervision prototype with nonblocking waitpid, STOP request and SIGTERM fallback on send failure. Host fork test only; bounded escalation and native launch integration remain pending.
+
 - Add experimental nonblocking private socketpair datagram transport and host tests. Child supervision, descriptor inheritance and QNX support remain unverified; send failure requires independent child stop.
 
 - Add bounded single-owner N47 bridge queue, discard pending keys on visibility transitions and fail closed with terminal STOP on overflow. Transport synchronization remains separate.
