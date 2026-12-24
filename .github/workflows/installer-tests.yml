@@ -89,6 +89,10 @@ jobs:
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iinclude tests/host/test_n47_native_session.c -pthread -o out/test_n47_native_session
           out/test_n47_native_session
+      - name: Test N47 emergency child cleanup
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iinclude tests/host/test_n47_native_cleanup.c -o out/test_n47_native_cleanup
+          out/test_n47_native_cleanup
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB
