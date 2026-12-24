@@ -37,6 +37,13 @@ static int n47_save_service_start(N47SaveService *s,const char *dir)
     }
     return 0;
 }
+static int n47_save_service_submit(N47SaveService *s,const N47SportConfig *cfg)
+{
+    if(!s || n47_save_queue_submit(&s->queue,cfg)) return -1;
+    pthread_mutex_lock(&s->lock); s->pending=1;
+    pthread_cond_signal(&s->wake); pthread_mutex_unlock(&s->lock);
+    return 0;
+}
 static int n47_save_service_key(N47SaveService *s,N47SportApp *app,const CicFwKeyEventV1 *key)
 {
     int r;

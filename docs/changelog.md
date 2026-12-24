@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Experimental N47 shell forwards committed settings to the event-driven persistence worker without bypassing diagnostic navigation.
+
 - Experimental N47 shell routes DOWN to diagnostics, PUSH to explicit identification and BACK to return to Sport Displays; settings retain their own key handling. Host integration only.
 
 - Experimental N47 report export helper writes validated raw identity to a caller-verified USB directory without overwriting existing reports; host tests only, not wired to the UI.
