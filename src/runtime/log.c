@@ -153,10 +153,14 @@ void cf_log(const char *id, const char *event, const char *detail)
     pthread_mutex_unlock(&queue_lock);
 }
 
-int cf_log_spawn(const char *id, const char *path, char *const argv[])
+static int log_spawn_impl(const char *id, const char *path, char *const argv[], int ipc_fd)
 {
     pid_t pid;
-    int saved, fd_map[3], fd, capture;
+    int saved, fd_map[4], fd, capture;
+    if (ipc_fd >= 0 && (ipc_fd < 3 || fcntl(ipc_fd, F_GETFD, 0) < 0)) {
+        errno = EINVAL;
+        return -1;
+    }
     pthread_mutex_lock(&queue_lock);
     capture = enabled;
     pthread_mutex_unlock(&queue_lock);
@@ -166,10 +170,23 @@ int cf_log_spawn(const char *id, const char *path, char *const argv[])
     fd_map[STDIN_FILENO] = SPAWN_FDCLOSED;
     fd_map[STDOUT_FILENO] = fd;
     fd_map[STDERR_FILENO] = fd;
-    pid = spawn(path, 3, fd_map, NULL, argv, NULL);
+    fd_map[3] = ipc_fd;
+    pid = spawn(path, ipc_fd >= 0 ? 4 : 3, fd_map, NULL, argv, NULL);
     saved = errno;
     close(fd);
     if (pid < 0)
         errno = saved;
     return (int)pid;
+}
+
+int cf_log_spawn(const char *id, const char *path, char *const argv[])
+{
+    return log_spawn_impl(id, path, argv, -1);
+}
+
+/* Worker only. Caller owns ipc_fd throughout spawn and closes it afterwards. */
+int cf_log_spawn_ipc(const char *id, const char *path, char *const argv[], int ipc_fd)
+{
+    if (ipc_fd < 3) { errno = EINVAL; return -1; }
+    return log_spawn_impl(id, path, argv, ipc_fd);
 }
