@@ -8,10 +8,18 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 class N47PolicyTests(unittest.TestCase):
     def test_identity_only(self):
         source = r'''
-#include "cicfw/n47_policy.h"
-#include "cicfw/n47_session.h"
+#include "cicfw/n47_worker.h"
+static unsigned mode, opens, sends, reads, closes;
+static int op(void *p,cicfw_u32 d) { (void)p;(void)d; ++opens; return mode==1?-1:0; }
+static int tx(void *p,unsigned target,unsigned tester,const unsigned char *r,unsigned n,cicfw_u32 d) { (void)p;(void)d; ++sends; return mode==2 || !cicfw_n47_identity_allowed(tester,target,r,n)?-1:0; }
+static int rx(void *p,CicFwDiagFrame *f,cicfw_u32 d) { (void)p;(void)d; ++reads; f->source=0x12; f->target=0xf7; f->size=3; f->bytes[0]=mode==4?0x7f:0x5a; f->bytes[1]=mode==4?0x1a:0x80; f->bytes[2]=mode==4?0x78:0x41; return mode==3?0:1; }
+static void cl(void *p) { (void)p; ++closes; }
+static cicfw_u32 clk(void *p) { (void)p; return 0; }
+static int stop(void *p) { (void)p; return mode==5 || (mode==6 && opens); }
 int main(void) {
     unsigned a,b;
+    CicFwN47Transport transport={op,tx,rx,cl,clk,stop};
+    unsigned expected[7]={N47_DONE,N47_FAILED,N47_FAILED,N47_TIMEOUT,N47_FAILED,N47_CANCELLED,N47_CANCELLED};
     CicFwDiagFrame f;
     CicFwN47Session session = {N47_IDLE,0};
     unsigned char req[3] = {0x1a,0x80,0};
@@ -67,6 +75,13 @@ int main(void) {
     f.bytes[0]=0x5a; f.bytes[1]=0x80; f.bytes[2]=0x41;
     if(cicfw_n47_step(&session,1,&f,0,0)!=N47_DONE) return 22;
     if(cicfw_n47_step(&session,4000,0,0,1)!=N47_DONE) return 23;
+    for(mode=0;mode<7;mode++) {
+        opens=sends=reads=closes=0;
+        if(cicfw_n47_run_identity(&transport,0)!=expected[mode]) return 24;
+        if(closes!=(mode==1 || mode==5?0u:1u)) return 25;
+        if(sends!=(mode==1 || mode==5 || mode==6?0u:1u)) return 26;
+        if(mode==4 && reads!=64u) return 27;
+    }
     return 0;
 }
 '''
