@@ -30,10 +30,12 @@ int cicfw_moip_receive(void *p,CicFwDiagFrame *f,cicfw_u32 d) {
 void cicfw_moip_close(void *p) { ((CicFwMoip *)p)->sock=-1; ++closed; }
 int main(void) {
     CicFwN47Moip c;
+    CicFwDiagFrame identity;
     unsigned char good[]={0x1a,0x80}, bad[]={0x14,0xff};
     for(mode=0;mode<4;mode++) {
         opened=sent=closed=0;
-        if(cicfw_n47_moip_identify(0,0)!=(mode?N47_FAILED:N47_DONE)) return 1;
+        if(cicfw_n47_moip_identify(0,0,&identity)!=(mode?N47_FAILED:N47_DONE)) return 1;
+        if(identity.size!=(mode?0u:3u) || (!mode && identity.bytes[2]!=0x41)) return 7;
         if(opened!=1 || sent!=(mode==1?0u:1u) || closed!=(mode==1?0u:1u)) return 2;
     }
     memset(&c,0,sizeof c); mode=0; sent=0;
@@ -123,7 +125,8 @@ int main(void) {
     if(cicfw_n47_step(&session,4000,0,0,1)!=N47_DONE) return 23;
     for(mode=0;mode<7;mode++) {
         opens=sends=reads=closes=0;
-        if(cicfw_n47_run_identity(&transport,0)!=expected[mode]) return 24;
+        if(cicfw_n47_run_identity(&transport,0,&f)!=expected[mode]) return 24;
+        if(f.size!=(mode?0u:3u) || (!mode && f.bytes[2]!=0x41)) return 28;
         if(closes!=(mode==1 || mode==5?0u:1u)) return 25;
         if(sends!=(mode==1 || mode==5 || mode==6?0u:1u)) return 26;
         if(mode==4 && reads!=64u) return 27;
