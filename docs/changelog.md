@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Experimental N47 Sport Displays: diagnostic worker, process-local session gate, identity-only MOIP integration and bounded raw identity report. Host prototype; no confirmed N47 live-data mapping or vehicle validation.
+
 - Add USB `CFW/check_only` inspection mode.
 - Validate package identifiers and retain previous application versions.
 - Attempt bootstrap restoration on detected write failures; reject partial baselines.

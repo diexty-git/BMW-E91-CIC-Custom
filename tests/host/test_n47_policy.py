@@ -72,6 +72,7 @@ int main(void) {
         source = r'''
 #include "cicfw/n47_worker.h"
 #include "cicfw/n47_display.h"
+#include "cicfw/n47_report.h"
 static unsigned mode, opens, sends, reads, closes;
 static int op(void *p,cicfw_u32 d) { (void)p;(void)d; ++opens; return mode==1?-1:0; }
 static int tx(void *p,unsigned target,unsigned tester,const unsigned char *r,unsigned n,cicfw_u32 d) { (void)p;(void)d; ++sends; return mode==2 || !cicfw_n47_identity_allowed(tester,target,r,n)?-1:0; }
@@ -145,6 +146,19 @@ int main(void) {
     f.source=0x12; f.target=0xf7; f.size=3;
     f.bytes[0]=0x5a; f.bytes[1]=0x80; f.bytes[2]=0x41;
     if(cicfw_n47_identity_classify(&f)!=CICFW_N47_IDENTITY) return 6;
+    {
+        char report[CICFW_N47_REPORT_CAP];
+        if(cicfw_n47_report(&f,report,sizeof report) ||
+           strcmp(report,"DDE candidate 12/F7; raw response: 5A8041")) return 44;
+        if(cicfw_n47_report(&f,report,5)!=-1 || report[0]) return 45;
+        f.size=CICFW_DIAG_MAX;
+        memset(f.bytes+3,0xff,CICFW_DIAG_MAX-3);
+        if(cicfw_n47_report(&f,report,sizeof report) ||
+           strlen(report)!=strlen("DDE candidate 12/F7; raw response: ")+2*CICFW_DIAG_MAX) return 46;
+        f.size=513;
+        if(cicfw_n47_report(&f,report,sizeof report)!=-1 || report[0]) return 47;
+        f.size=3;
+    }
     f.size=2;
     if(cicfw_n47_identity_classify(&f)!=CICFW_N47_INVALID) return 7;
     f.size=513;
