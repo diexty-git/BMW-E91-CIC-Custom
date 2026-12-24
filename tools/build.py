@@ -237,7 +237,7 @@ def stage_usb(pkg, cfwtool):
     (pay / 'SHA256SUMS').write_bytes(hashes.encode('ascii'))
     ver = version()
     script = (ROOT / 'packaging/installer/copie_scr.plain.sh').read_text(encoding='utf-8')
-    script = script.replace('@VERSION@', ver).replace('@ABI@', framework_abi()).replace('\r\n', '\n').encode('utf-8')
+    script = script.replace('@PAYLOAD_HASHES@', hashes.rstrip('\n')).replace('@VERSION@', ver).replace('@ABI@', framework_abi()).replace('\r\n', '\n').encode('utf-8')
     (usb / 'copie_scr.sh').write_bytes(transform(script))
     (usb / 'LEEME.TXT').write_bytes((
         'CFW ' + ver + ': extraer todo en la raiz de un USB FAT32.\r\n'
@@ -277,7 +277,7 @@ def check_usb(usb):
         if not (usb / n).is_file():
             errs.append(f'usb missing {n}')
     plain = transform((usb / 'copie_scr.sh').read_bytes())
-    if not plain.startswith(b'#!/bin/ksh') or b'@VERSION@' in plain or b'@ABI@' in plain or b'\r' in plain:
+    if not plain.startswith(b'#!/bin/ksh') or b'@VERSION@' in plain or b'@ABI@' in plain or b'@PAYLOAD_HASHES@' in plain or b'\r' in plain:
         errs.append('copie_scr.sh does not decode to the installer script')
     return errs
 
