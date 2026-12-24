@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add worker-only native launch adapter using optional IPC spawn callback, bounded path and close-on-exec endpoints. Host mock fork test does not verify QNX descriptor mapping; module registration remains pending.
+
 - Add optional tail callback spawn_logged_ipc to native host ABI, forwarding explicit IPC mapping through runtime. Existing callbacks unchanged; target SDK validation pending.
 
 - Add internal QNX log spawn variant with explicit child descriptor 3 mapping. Legacy three-descriptor spawn path retained. Not exposed to modules until target SDK semantics and tests are established.
