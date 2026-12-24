@@ -1,6 +1,7 @@
 """Ejecuta el instalador USB real con rutas falsas (USB, HDD, flash, hbuser) y un
 cfwtool compilado en host. mount/df se simulan; sysreboot solo deja constancia."""
 import os
+import hashlib
 import shutil
 import subprocess
 import tempfile
@@ -76,10 +77,30 @@ class InstallerTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_installer(self, **env):
+        # Seal each fixture as a freshly built package unless testing corruption.
+        pay = self.usb / 'CFW'
+        hashes = '\n'.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name
+                           for p in sorted(pay.iterdir()) if p.is_file())
+        original = self.script.read_text()
+        self.script.write_text(original.replace('@PAYLOAD_HASHES@', hashes))
         e = dict(os.environ, **env)
         r = subprocess.run([BASH, str(self.script)], env=e, capture_output=True, text=True)
+        self.script.write_text(original)
         log = (self.usb / 'CFWINSTALL.TXT').read_text(errors='replace')
         return r.returncode, log
+
+    def test_corrupted_payload_rejected(self):
+        pay = self.usb / 'CFW'
+        hashes = '\n'.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name
+                           for p in sorted(pay.iterdir()) if p.is_file())
+        self.script.write_text(self.script.read_text().replace('@PAYLOAD_HASHES@', hashes))
+        (pay / 'runtime.so').write_bytes(b'corrupted')
+        rc, log = self.run_installer()
+        self.assertEqual(rc, 81, log)
+        self.assertIn('HASH_MISMATCH runtime.so', log)
+        self.assertFalse(self.hdd.exists())
+        self.assertFalse(self.flash.exists())
+        self.assertFalse((self.t / 'mount.log').exists())
 
     def test_install_then_up_to_date(self):
         rc, log = self.run_installer()
