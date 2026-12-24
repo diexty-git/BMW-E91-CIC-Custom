@@ -65,6 +65,10 @@ jobs:
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_native_events.c -o out/test_n47_native_events
           out/test_n47_native_events
+      - name: Test N47 native mailbox contention
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_mailbox.c -pthread -o out/test_n47_mailbox
+          out/test_n47_mailbox
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB

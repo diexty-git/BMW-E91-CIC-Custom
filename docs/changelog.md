@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add native mailbox with nonblocking HMI trylock, terminal failure on contention and worker-owned STOP. Caller must independently cancel worker on HMI failure; not registered yet.
+
 - Add native HMI event adapter with capability and ABI checks, normalized key validation and terminal STOP on hide. No module registration or worker launch yet.
 
 - Connect optional inherited nonblocking IPC descriptor to timed N47 renderer smoke executable. Require explicit visible before graphics acquisition; STOP, hide, invalid packet or app exit ends renderer. ECU remains disabled; native launch and target testing pending.
