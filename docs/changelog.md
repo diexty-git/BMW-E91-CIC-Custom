@@ -230,3 +230,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Add one-shot native control worker with trylock cancellation and queued fullscreen leave; caller must join off HMI and retain host lease. Menu remains disabled.
 
 - Replace mutex-dependent native cancellation with a one-shot pipe EOF signal; test cancellation while control mutex is held. Target descriptor inheritance still requires validation.
+
+- Route native control visibility and key events through mailbox; hidden view and mailbox failure trigger independent cancellation. Menu activation remains disabled.

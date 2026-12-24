@@ -46,6 +46,19 @@ static int n47_control_cancel(N47NativeControl *c)
     if(c->cancel_fd[1]>=0){int fd=c->cancel_fd[1];c->cancel_fd[1]=-1;return close(fd);}
     return 0;
 }
+/* HMI owner only, after successful start and before join.
+ * Hidden view or invalid/contended mailbox cancels independently of queue. */
+static int n47_control_event(N47NativeControl *c,uint32_t kind,uint32_t id,const void *parcel)
+{
+    int r;
+    if(!c || c->cancel_fd[1]<0)return -1;
+    if(kind==CICFW_MOD_EV_VISIBILITY && id==0 && !parcel){
+        return n47_control_cancel(c)?-1:1;
+    }
+    r=n47_mailbox_event(&c->mailbox,kind,id,parcel);
+    if(r<0)n47_control_cancel(c);
+    return r;
+}
 static int n47_control_join(N47NativeControl *c)
 {
     if(pthread_join(c->thread,NULL))return -1;
