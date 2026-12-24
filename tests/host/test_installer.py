@@ -330,6 +330,31 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual((self.hdd / 'routes.ini').read_bytes(),
                          ''.join('R%02d=%s\n' % (i, n) for i, n in enumerate(names)).encode())
 
+    def test_runtime_rollback_on_remount_failure(self):
+        self.hdd.mkdir(parents=True)
+        old = {'runtime.so': b'old-runtime', 'libcicfw-gfx.so': b'old-gfx',
+               'LVGL-LICENCE.txt': b'old-license', 'pkg.sh': b'old-worker'}
+        for name, data in old.items():
+            (self.hdd / name).write_bytes(data)
+        (self.t / 'bin/mount').write_text('#!/bin/sh\nexit 1\n')
+        rc, log = self.run_installer()
+        self.assertEqual(rc, 85, log)
+        self.assertIn('RUNTIME_ROLLBACK_RESULT 1', log)
+        for name, data in old.items():
+            self.assertEqual((self.hdd / name).read_bytes(), data)
+        self.assertFalse(self.flash.exists())
+        self.assertNotIn('sysreboot', log)
+
+    def test_first_install_rollback_on_remount_failure(self):
+        (self.t / 'bin/mount').write_text('#!/bin/sh\nexit 1\n')
+        rc, log = self.run_installer()
+        self.assertEqual(rc, 85, log)
+        self.assertIn('RUNTIME_ROLLBACK_RESULT 1', log)
+        for name in ('runtime.so', 'libcicfw-gfx.so', 'LVGL-LICENCE.txt', 'pkg.sh'):
+            self.assertFalse((self.hdd / name).exists())
+        self.assertFalse(self.flash.exists())
+        self.assertNotIn('sysreboot', log)
+
     def test_check_only_no_install(self):
         (self.usb / 'CFW/check_only').touch()
         (self.usb / 'CFW/cfwtool').unlink()
