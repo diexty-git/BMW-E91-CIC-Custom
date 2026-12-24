@@ -19,6 +19,7 @@
 #include "../../examples/n47-sport/sport_telemetry.h"
 #include "../../examples/n47-sport/sport_refresh.h"
 #include "../../examples/n47-sport/sport_diag_job.h"
+#include "../../examples/n47-sport/sport_diag_view.h"
 static unsigned mock_identify(int (*cancel)(void *),void *ctx,CicFwDiagFrame *f)
 {
     while(!cancel(ctx)) usleep(1000);
@@ -206,6 +207,26 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47DiagView view;
+        CicFwN47Session session={N47_IDLE,0};
+        CicFwDiagFrame f;
+        memset(&f,0,sizeof f);
+        f.source=0x12; f.target=0xf7; f.size=3;
+        f.bytes[0]=0x5a; f.bytes[1]=0x80; f.bytes[2]=0x41;
+        assert(n47_diag_view_create(&view,previous)==0);
+        assert(cicfw_n47_start(&session,0));
+        n47_diag_view_update(&view,session.state,NULL);
+        assert(contains(view.root,"Identifying"));
+        n47_diag_view_update(&view,cicfw_n47_step(&session,1,&f,0,0),&f);
+        assert(contains(view.root,"5A8041"));
+        assert(contains(view.root,"unverified"));
+        n47_diag_view_update(&view,N47_TIMEOUT,NULL);
+        assert(contains(view.root,"Timeout") && !contains(view.root,"5A8041"));
+        n47_diag_view_update(&view,N47_CANCELLED,NULL);
+        assert(contains(view.root,"Cancelled"));
+        n47_diag_view_destroy(&view);
+    }
     {
         N47SportApp app;
         N47Telemetry m;
