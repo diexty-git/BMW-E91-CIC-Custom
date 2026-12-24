@@ -7,6 +7,7 @@
 #include "../../examples/n47-sport/sport_config.h"
 #include "../../examples/n47-sport/sport_storage.h"
 #include "../../examples/n47-sport/sport_apply.h"
+#include "../../examples/n47-sport/sport_settings.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -79,6 +80,19 @@ int main(void)
         }
         c.power=501;
         assert(n47_config_format(&c,buf,sizeof buf)==-1);
+    }
+    {
+        N47SportConfig cfg={0,0,200,400};
+        N47SportSettings settings;
+        assert(n47_settings_begin(&settings,&cfg)==0);
+        settings.field=N47_SETTING_POWER;
+        assert(n47_settings_adjust(&settings,1)==0 && settings.draft.power==250);
+        assert(n47_settings_finish(&settings,&cfg,0)==0 && cfg.power==200);
+        assert(n47_settings_begin(&settings,&cfg)==0);
+        settings.field=N47_SETTING_TORQUE;
+        for(i=0;i<20;i++) assert(n47_settings_adjust(&settings,1)==0);
+        assert(n47_settings_finish(&settings,&cfg,1)==0 && cfg.torque==1000);
+        assert(n47_settings_adjust(&settings,1)==-1);
     }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
