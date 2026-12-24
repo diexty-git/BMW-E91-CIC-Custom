@@ -1,5 +1,6 @@
 #include <assert.h>
 #include "../../examples/n47-sport/native_launch.h"
+static const char *self_path;
 static void noop(void *p){(void)p;}
 static int oldspawn(void *p,const char *s,char *const a[]){(void)p;(void)s;(void)a;return -1;}
 static int spawn_(void *p,const char *s,char *const a[],int fd){
@@ -8,13 +9,20 @@ static int spawn_(void *p,const char *s,char *const a[],int fd){
     assert(fcntl(fd,F_GETFD)&FD_CLOEXEC);
     pid=fork();
     if(pid==0){
-        unsigned char b[8];int i;
-        for(i=0;i<3000;i++){if(n47_ipc_receive(fd,b)==1 && b[1]==N47_BRIDGE_STOP)_exit(0);usleep(1000);}
-        _exit(2);
+        if(dup2(fd,3)<0 || fcntl(3,F_SETFD,0)<0)_exit(4);
+        execl(self_path,self_path,"--child",(char *)NULL);
+        _exit(5);
     }
     return (int)pid;
 }
-int main(void){
+int main(int argc,char **argv){
+    if(argc==2 && !strcmp(argv[1],"--child")){
+        unsigned char b[8];int i;
+        if(fcntl(3,F_GETFD)<0 || !(fcntl(3,F_GETFL)&O_NONBLOCK))return 6;
+        for(i=0;i<3000;i++){if(n47_ipc_receive(3,b)==1 && b[1]==N47_BRIDGE_STOP)return 0;usleep(1000);}
+        return 2;
+    }
+    self_path=argv[0];
     CicFwHostV1 h={0};N47BridgeChild c;N47NativeMailbox m;N47NativeWorker w;
     assert(n47_native_launch(&h,&c)<0);
     h.abi_major=CICFW_MODULE_ABI_MAJOR;h.struct_size=sizeof h;
