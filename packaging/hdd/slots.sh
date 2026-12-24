@@ -3,7 +3,7 @@ inst() {
  if "$V" verify "$2" "$1"; then echo "SAME $2"; return 0; fi
  cp "$1" "$2.new" || { echo "CP_FAIL $2"; rm -f "$2.new"; return 1; }
  "$V" verify "$2.new" "$1" || { echo "VERIFY_FAIL $2"; rm -f "$2.new"; return 1; }
- chmod "$3" "$2.new"
+ chmod "$3" "$2.new" || { echo "CHMOD_FAIL $2"; rm -f "$2.new"; return 1; }
  mv -f "$2.new" "$2" || { echo "MV_FAIL $2"; return 1; }
  "$V" verify "$2" "$1" || { echo "FINAL_FAIL $2"; return 1; }
  echo "INSTALLED $2"; CHANGED=1
@@ -98,7 +98,9 @@ for R in $SLOTS; do
 done
 if [ "$SCHG" = 1 ]; then
  efs_free
- if [ -n "$FREE" ] && [ "$FREE" -lt $((MIN_FREE_KB + 2 * NSLOT)) ]; then
+ if [ -z "$FREE" ]; then
+  echo EFS_FREE_UNKNOWN; return 1
+ elif [ "$FREE" -lt $((MIN_FREE_KB + 2 * NSLOT)) ]; then
   echo EFS_FULL_NO_SLOTS; return 1
  elif rw; then
   OK=1
