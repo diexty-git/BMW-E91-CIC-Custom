@@ -21,6 +21,7 @@
 #include "../../examples/n47-sport/sport_diag_job.h"
 #include "../../examples/n47-sport/sport_diag_view.h"
 #include "../../examples/n47-sport/sport_diag_controller.h"
+#include "../../examples/n47-sport/sport_shell.h"
 #include "../../examples/n47-sport/sport_report_export.h"
 static unsigned mock_identify(int (*cancel)(void *),void *ctx,CicFwDiagFrame *f)
 {
@@ -229,6 +230,20 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportShell shell;
+        N47SportConfig cfg;
+        CicFwKeyEventV1 key={sizeof key,CICFW_KEY_DOWN,1,1};
+        n47_config_defaults(&cfg);
+        assert(n47_shell_create(&shell,previous,&cfg,mock_identify)==0);
+        assert(n47_shell_key(&shell,&key)==N47_APP_HANDLED);
+        assert(shell.diag.view.root && !shell.diag.active);
+        assert(n47_shell_refresh(&shell)==0);
+        key.key=CICFW_KEY_BACK;
+        assert(n47_shell_key(&shell,&key)==N47_APP_HANDLED);
+        assert(!shell.diag.view.root);
+        assert(n47_shell_destroy(&shell)==0);
+    }
     {
         N47DiagController c;
         CicFwKeyEventV1 key={sizeof key,CICFW_KEY_PUSH,1,1};
