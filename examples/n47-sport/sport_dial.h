@@ -1,7 +1,7 @@
 #ifndef N47_SPORT_DIAL_H
 #define N47_SPORT_DIAL_H
 #include "cicfw/ui.h"
-typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle; int maximum; } N47SportDial;
+typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle, *arc; lv_meter_scale_t *scale; int maximum; } N47SportDial;
 /* Experimental standalone dial; parent owns the LVGL object. */
 static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum,unsigned long rgb)
 {
@@ -21,16 +21,26 @@ static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum
     lv_meter_set_indicator_start_value(d->meter,arc,0);
     lv_meter_set_indicator_end_value(d->meter,arc,maximum);
     d->needle=lv_meter_add_needle_line(d->meter,scale,3,lv_color_hex(0xffefd8),-5);
-    lv_obj_add_flag(d->meter,LV_OBJ_FLAG_HIDDEN);
+    d->scale=scale; d->arc=arc;
+    d->needle->opa=LV_OPA_TRANSP;
     return 0;
 }
 static void n47_dial_update(N47SportDial *d,int value,int valid)
 {
     if(!d || !d->meter) return;
-    if(!valid) { lv_obj_add_flag(d->meter,LV_OBJ_FLAG_HIDDEN); return; }
+    if(!valid) { d->needle->opa=LV_OPA_TRANSP; lv_obj_invalidate(d->meter); return; }
     if(value<0) value=0;
     if(value>d->maximum) value=d->maximum;
     lv_meter_set_indicator_value(d->meter,d->needle,value);
-    lv_obj_clear_flag(d->meter,LV_OBJ_FLAG_HIDDEN);
+    d->needle->opa=LV_OPA_COVER;
+    lv_obj_invalidate(d->meter);
+}
+static int n47_dial_color(N47SportDial *d,unsigned long rgb)
+{
+    if(!d || !d->meter || rgb>0xffffffUL) return -1;
+    d->arc->type_data.arc.color=lv_color_hex(rgb);
+    d->scale->tick_color=lv_color_hex(rgb);
+    lv_obj_invalidate(d->meter);
+    return 0;
 }
 #endif
