@@ -205,7 +205,7 @@ if [ -f "$PAY/uninstall" ]; then
   [ -d "$PLUG/$R" ] || continue
   rw || { echo REMOUNT_RW_FAIL; exit 85; }
   rm -f "$PLUG/$R"/* && "$V" rmdir "$PLUG/$R" && echo "SLOT_REMOVED $R" || echo "SLOT_REMOVE_FAILED $R"
-  ro
+  ro || { echo REMOUNT_RO_FAILED; exit 86; }
   CHANGED=1
  done
  for ALT in "$HBUSER"/*/ro/Plugins; do
@@ -232,6 +232,33 @@ if [ -f "$PAY/uninstall" ]; then
   echo "NOTHING_TO_UNINSTALL"; prog "100 NADA QUE DESINSTALAR / NOTHING TO REMOVE"
  fi
  exit 0
+fi
+
+# Preflight before changing persistent HDD files.
+for F in CFW.so CFW.xml CFW.manifest runtime.so libcicfw-gfx.so LVGL-LICENCE.txt pkg.sh slots.sh cfwtool slot.xml slot.manifest; do
+ [ -s "$PAY/$F" ] || { echo "PAYLOAD_MISSING_OR_EMPTY $F"; exit 81; }
+done
+NEED_FLASH=0
+for S in so xml manifest; do
+ "$V" verify "$TARGET/CFW.$S" "$PAY/CFW.$S" || NEED_FLASH=1
+done
+if [ "$NEED_FLASH" = 1 ]; then
+ efs_free
+ [ -n "$FREE" ] || { echo EFS_FREE_UNKNOWN; exit 87; }
+ [ "$FREE" -ge "$MIN_FREE_KB" ] || { echo EFS_FULL_NO_CHANGE; exit 87; }
+fi
+# Snapshot existing runtime and menu metadata to USB before overwriting.
+if [ -d "$DIR" ]; then
+ HN=1
+ while [ -d "$USB/CFWHDD_BACKUP/$HN" ]; do HN=$((HN + 1)); done
+ HD="$USB/CFWHDD_BACKUP/$HN"
+ usbdir "$HD" || exit 84
+ for F in runtime.so libcicfw-gfx.so LVGL-LICENCE.txt pkg.sh routes.ini; do
+  [ -f "$DIR/$F" ] || continue
+  cp "$DIR/$F" "$HD/$F" && "$V" verify "$DIR/$F" "$HD/$F" || exit 84
+ done
+ echo "HDD_BACKUP_SAVED $HN"
+ flush
 fi
 
 # ---- 2a. HDD ----
