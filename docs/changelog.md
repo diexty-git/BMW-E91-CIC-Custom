@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Document native renderer launch contract and descriptor inheritance blocker: existing spawn_logged maps only standard descriptors and closes stdin; do not assume private IPC inheritance on QNX.
+
 - Add worker thread for supervised native IPC pump with monotonic clock and explicit cancellation, plus real child host test. Launch, HMI-safe cancellation handoff and recovery integration remain pending.
 
 - Connect native mailbox to child IPC supervision via bounded worker pump; host fork test verifies visible/key/STOP sequence. Worker launch and independent cancellation wiring remain pending.
