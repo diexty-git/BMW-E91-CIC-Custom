@@ -187,12 +187,17 @@ int main(void)
         n47_telemetry_destroy(&m);
     }
     {
-        N47DiagJob job;
+        N47DiagJob job,other;
         CicFwDiagFrame identity;
         unsigned state=0;
-        assert(n47_diag_job_start(&job,mock_identify)==0);
+        assert(n47_diag_exclusive_start(&job,mock_identify)==0);
+        assert(!n47_diag_job_finished(&job));
+        assert(n47_diag_exclusive_start(&other,mock_identify)==-1);
         n47_diag_job_cancel(&job);
-        assert(n47_diag_job_join(&job,&state,&identity)==0);
+        assert(n47_diag_exclusive_join(&job,&state,&identity)==0);
+        assert(n47_diag_exclusive_start(&other,mock_identify)==0);
+        n47_diag_job_cancel(&other);
+        assert(n47_diag_exclusive_join(&other,NULL,NULL)==0);
         assert(state==42 && identity.size==0);
     }
     lv_init();

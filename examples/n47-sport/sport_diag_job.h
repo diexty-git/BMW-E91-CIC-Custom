@@ -12,7 +12,7 @@ typedef struct {
     N47IdentifyFn identify;
     CicFwDiagFrame identity;
     unsigned state;
-    int cancel;
+    int cancel,finished;
 } N47DiagJob;
 static int n47_diag_cancelled(void *arg)
 {
@@ -24,7 +24,10 @@ static int n47_diag_cancelled(void *arg)
 static void *n47_diag_job_main(void *arg)
 {
     N47DiagJob *j=arg;
-    j->state=j->identify(n47_diag_cancelled,j,&j->identity);
+    unsigned state=j->identify(n47_diag_cancelled,j,&j->identity);
+    pthread_mutex_lock(&j->lock);
+    j->state=state; j->finished=1;
+    pthread_mutex_unlock(&j->lock);
     return NULL;
 }
 static int n47_diag_job_start(N47DiagJob *j,N47IdentifyFn fn)
@@ -37,6 +40,20 @@ static int n47_diag_job_start(N47DiagJob *j,N47IdentifyFn fn)
     }
     return 0;
 }
+/* Process-local gate; does not coordinate with other CIC plugins. */
+static pthread_mutex_t n47_diag_gate=PTHREAD_MUTEX_INITIALIZER;
+static int n47_diag_exclusive_start(N47DiagJob *j,N47IdentifyFn fn)
+{
+    if(pthread_mutex_trylock(&n47_diag_gate)) return -1;
+    if(n47_diag_job_start(j,fn)) { pthread_mutex_unlock(&n47_diag_gate); return -1; }
+    return 0;
+}
+static int n47_diag_job_finished(N47DiagJob *j)
+{
+    int finished;
+    pthread_mutex_lock(&j->lock); finished=j->finished; pthread_mutex_unlock(&j->lock);
+    return finished;
+}
 static void n47_diag_job_cancel(N47DiagJob *j)
 {
     pthread_mutex_lock(&j->lock); j->cancel=1; pthread_mutex_unlock(&j->lock);
@@ -47,6 +64,13 @@ static int n47_diag_job_join(N47DiagJob *j,unsigned *state,CicFwDiagFrame *ident
     if(state) *state=j->state;
     if(identity) *identity=j->identity;
     pthread_mutex_destroy(&j->lock);
+    return 0;
+}
+/* Start/join must be called by the same lifecycle owner thread. */
+static int n47_diag_exclusive_join(N47DiagJob *j,unsigned *state,CicFwDiagFrame *identity)
+{
+    if(n47_diag_job_join(j,state,identity)) return -1;
+    pthread_mutex_unlock(&n47_diag_gate);
     return 0;
 }
 #endif
