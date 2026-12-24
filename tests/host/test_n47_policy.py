@@ -9,10 +9,11 @@ class N47PolicyTests(unittest.TestCase):
     def test_identity_only(self):
         source = r'''
 #include "cicfw/n47_policy.h"
-#include "cicfw/n47_identity.h"
+#include "cicfw/n47_session.h"
 int main(void) {
     unsigned a,b;
     CicFwDiagFrame f;
+    CicFwN47Session session = {N47_IDLE,0};
     unsigned char req[3] = {0x1a,0x80,0};
     for(a=0;a<256;a++) for(b=0;b<256;b++) {
         req[0]=(unsigned char)a; req[1]=(unsigned char)b;
@@ -45,6 +46,27 @@ int main(void) {
     f.bytes[1]=0x22;
     if(cicfw_n47_identity_classify(&f)!=CICFW_N47_UNRELATED) return 11;
     if(cicfw_n47_identity_classify(0)!=CICFW_N47_INVALID) return 12;
+    if(!cicfw_n47_start(&session,0xffffff00u)) return 13;
+    if(cicfw_n47_start(&session,0)) return 14;
+    if(cicfw_n47_step(&session,0xffffff00u+2999u,0,0,0)!=N47_WAIT) return 15;
+    if(cicfw_n47_step(&session,0xffffff00u+3000u,0,0,0)!=N47_TIMEOUT) return 16;
+    if(cicfw_n47_start(&session,0)) return 17;
+    session.state=N47_IDLE;
+    cicfw_n47_start(&session,0);
+    if(cicfw_n47_step(&session,1,0,1,0)!=N47_CANCELLED) return 18;
+    session.state=N47_IDLE;
+    cicfw_n47_start(&session,0);
+    if(cicfw_n47_step(&session,1,0,0,1)!=N47_FAILED) return 19;
+    session.state=N47_IDLE;
+    cicfw_n47_start(&session,0);
+    f.bytes[0]=0x7f; f.bytes[1]=0x1a; f.bytes[2]=0x78;
+    if(cicfw_n47_step(&session,2999,&f,0,0)!=N47_WAIT) return 20;
+    if(cicfw_n47_step(&session,3000,&f,0,0)!=N47_TIMEOUT) return 21;
+    session.state=N47_IDLE;
+    cicfw_n47_start(&session,0);
+    f.bytes[0]=0x5a; f.bytes[1]=0x80; f.bytes[2]=0x41;
+    if(cicfw_n47_step(&session,1,&f,0,0)!=N47_DONE) return 22;
+    if(cicfw_n47_step(&session,4000,0,0,1)!=N47_DONE) return 23;
     return 0;
 }
 '''
