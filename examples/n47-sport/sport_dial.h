@@ -1,7 +1,11 @@
 #ifndef N47_SPORT_DIAL_H
 #define N47_SPORT_DIAL_H
 #include "cicfw/ui.h"
-typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle, *arc; lv_meter_scale_t *scale; int maximum; } N47SportDial;
+typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle, *arc, *shade, *rim; lv_meter_scale_t *scale; int maximum; } N47SportDial;
+static unsigned long n47_dial_dim(unsigned long rgb)
+{
+    return ((rgb & 0xfcfcfcUL)>>2);
+}
 /* Experimental standalone dial; parent owns the LVGL object. */
 static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum,unsigned long rgb)
 {
@@ -20,6 +24,12 @@ static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum
     arc=lv_meter_add_arc(d->meter,scale,18,lv_color_hex(rgb),-3);
     lv_meter_set_indicator_start_value(d->meter,arc,0);
     lv_meter_set_indicator_end_value(d->meter,arc,maximum);
+    d->shade=lv_meter_add_arc(d->meter,scale,12,lv_color_hex(n47_dial_dim(rgb)),-5);
+    lv_meter_set_indicator_start_value(d->meter,d->shade,0);
+    lv_meter_set_indicator_end_value(d->meter,d->shade,maximum);
+    d->rim=lv_meter_add_arc(d->meter,scale,2,lv_color_hex(rgb),-1);
+    lv_meter_set_indicator_start_value(d->meter,d->rim,0);
+    lv_meter_set_indicator_end_value(d->meter,d->rim,maximum);
     d->needle=lv_meter_add_needle_line(d->meter,scale,3,lv_color_hex(0xffefd8),-5);
     d->scale=scale; d->arc=arc;
     d->needle->opa=LV_OPA_TRANSP;
@@ -40,6 +50,8 @@ static int n47_dial_color(N47SportDial *d,unsigned long rgb)
     if(!d || !d->meter || rgb>0xffffffUL) return -1;
     d->arc->type_data.arc.color=lv_color_hex(rgb);
     d->scale->tick_color=lv_color_hex(rgb);
+    d->shade->type_data.arc.color=lv_color_hex(n47_dial_dim(rgb));
+    d->rim->type_data.arc.color=lv_color_hex(rgb);
     lv_obj_invalidate(d->meter);
     return 0;
 }

@@ -43,6 +43,9 @@ int main(void)
         assert(dial.needle->opa==LV_OPA_TRANSP);
         assert(n47_dial_color(&dial,0x36aaff)==0);
         assert(lv_color_to32(dial.arc->type_data.arc.color)==lv_color_to32(lv_color_hex(0x36aaff)));
+        assert(lv_color_to32(dial.shade->type_data.arc.color)==lv_color_to32(lv_color_hex(0x0d2a3f)));
+        assert(lv_color_to32(dial.rim->type_data.arc.color)==lv_color_to32(lv_color_hex(0x36aaff)));
+        assert(n47_dial_dim(0xffffffUL)==0x3f3f3fUL);
         assert(n47_dial_color(&dial,0x1000000UL)==-1);
         n47_dial_update(&dial,50,1);
         assert(dial.needle->opa==LV_OPA_COVER && dial.needle->end_value==50);
