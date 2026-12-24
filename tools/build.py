@@ -230,6 +230,11 @@ def stage_usb(pkg, cfwtool):
         shutil.copyfile(gfx_bin, pay / 'cfwsplash')
     else:
         print('AVISO: sin out/gfx-package (python tools/build_gfx.py): instalador sin splash')
+    # Record hashes of the exact staged payload, including optional splash.
+    import hashlib
+    hashes = ''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name + '\n'
+                     for p in sorted(pay.iterdir()) if p.is_file() and p.name != 'SHA256SUMS')
+    (pay / 'SHA256SUMS').write_bytes(hashes.encode('ascii'))
     ver = version()
     script = (ROOT / 'packaging/installer/copie_scr.plain.sh').read_text(encoding='utf-8')
     script = script.replace('@VERSION@', ver).replace('@ABI@', framework_abi()).replace('\r\n', '\n').encode('utf-8')
@@ -262,7 +267,7 @@ def check_usb(usb):
     errs = []
     need = ['copie_scr.sh', 'CFW/cfwtool', 'CFW/CFW.so', 'CFW/CFW.xml', 'CFW/CFW.manifest',
             'CFW/runtime.so', 'CFW/pkg.sh', 'CFW/slots.sh', 'CFW/libcicfw-gfx.so',
-            'LEEME.TXT', 'CFW/LVGL-LICENCE.txt',
+            'LEEME.TXT', 'CFW/LVGL-LICENCE.txt', 'CFW/SHA256SUMS',
             'CFW/slot.xml', 'CFW/slot.manifest']
     allowed = set(need) | {'CFW/cfwsplash'}
     for path in usb.rglob('*'):
