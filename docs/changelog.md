@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Connect optional inherited nonblocking IPC descriptor to timed N47 renderer smoke executable. Require explicit visible before graphics acquisition; STOP, hide, invalid packet or app exit ends renderer. ECU remains disabled; native launch and target testing pending.
+
 - Add standalone N47 graphics recovery helper using the public provider restore callback, with ABI validation and mock tests. No manual lock removal, automatic invocation or target validation.
 
 - Add monotonic STOP/SIGTERM/SIGKILL escalation to the experimental child supervisor and a stubborn-child host test. Forced termination does not establish graphics recovery.
