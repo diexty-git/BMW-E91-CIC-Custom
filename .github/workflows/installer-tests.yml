@@ -23,3 +23,27 @@ jobs:
         run: python3 tools/test_installer_mutations.py
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
+      - name: Build and inspect diagnostic-only USB
+        run: |
+          python3 tools/build_check_usb.py
+          python3 - <<'PY'
+          import sys
+          import subprocess
+          from zipfile import ZipFile
+          sys.path.insert(0, 'tools')
+          from encdec_sh import transform
+          with ZipFile('out/CFW-check-only-usb.zip') as z:
+              assert sorted(z.namelist()) == ['CFW/check_only', 'README.txt', 'copie_scr.sh']
+              assert z.testzip() is None
+              script = transform(z.read('copie_scr.sh'))
+              assert b'CHECK_COMPLETE' in script
+              for forbidden in (b'sysreboot', b'mount -', b'rm -', b'cp ', b'mv ', b'chmod ', b'cfwtool', b'dlopen', b'@PAYLOAD_HASHES@'):
+                  assert forbidden not in script, forbidden
+              subprocess.run(['sh', '-n'], input=script, check=True)
+          PY
+      - name: Upload diagnostic-only USB
+        uses: actions/upload-artifact@v4
+        with:
+          name: CFW-check-only-usb
+          path: out/CFW-check-only-usb.zip
+          if-no-files-found: error
