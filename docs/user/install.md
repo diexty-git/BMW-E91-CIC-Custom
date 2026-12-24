@@ -57,6 +57,7 @@ version, from **Settings > CFW**. `CFWINSTALL.TXT` reports one line per app fold
 
 | File | Effect |
 |---|---|
+| `CFW/check_only` (empty) | inspect system and storage in `CFWINSTALL.TXT`; no flash write or reboot; not a compatibility certification |
 | `CFW/logs_only` (empty) | only export logs to `CFWLOGS/`; nothing is installed and the CIC does not reboot |
 | `CFW/uninstall` (empty) | remove CFW: flash entries, runtime and menu files. Apps, their data and logs are **kept** |
 | `CFW/uninstall` + `CFW/uninstall_apps` | remove CFW and the whole `/mnt/hbdebug/cicfw/` folder, including apps, data and logs |
