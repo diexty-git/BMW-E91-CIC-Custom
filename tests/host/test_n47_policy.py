@@ -57,7 +57,7 @@ int main(void) {
     def test_identity_only(self):
         source = r'''
 #include "cicfw/n47_worker.h"
-#include "cicfw/n47_derived.h"
+#include "cicfw/n47_display.h"
 static unsigned mode, opens, sends, reads, closes;
 static int op(void *p,cicfw_u32 d) { (void)p;(void)d; ++opens; return mode==1?-1:0; }
 static int tx(void *p,unsigned target,unsigned tester,const unsigned char *r,unsigned n,cicfw_u32 d) { (void)p;(void)d; ++sends; return mode==2 || !cicfw_n47_identity_allowed(tester,target,r,n)?-1:0; }
@@ -69,6 +69,7 @@ int main(void) {
     unsigned a,b;
     CicFwN47Values values;
     double kw,ps,bar;
+    CicFwN47Display display;
     CicFwN47Transport transport={op,tx,rx,cl,clk,stop};
     unsigned expected[7]={N47_DONE,N47_FAILED,N47_FAILED,N47_TIMEOUT,N47_FAILED,N47_CANCELLED,N47_CANCELLED};
     CicFwDiagFrame f;
@@ -97,6 +98,22 @@ int main(void) {
     if(!cicfw_n47_gauge_boost(&values,0,1000,&bar) || bar!=1.5) return 37;
     values.signal[N47_AMBIENT_KPA].valid=0;
     if(cicfw_n47_gauge_boost(&values,0,1000,&bar) || bar!=0) return 38;
+    memset(&values,0,sizeof values);
+    values.signal[N47_RPM].valid=values.signal[N47_TORQUE_NM].valid=1;
+    values.signal[N47_RPM].value=3000;
+    values.signal[N47_TORQUE_NM].value=350;
+    values.signal[N47_RPM].updated=100;
+    values.signal[N47_TORQUE_NM].updated=600;
+    cicfw_n47_display_capture(&values,700,1000,&display);
+    if(!display.power_valid || display.status[N47_OIL_C]!=N47_MISSING || display.boost_valid) return 39;
+    values.signal[N47_TORQUE_NM].updated=601;
+    cicfw_n47_display_capture(&values,700,1000,&display);
+    if(display.power_valid || display.kw!=0) return 40;
+    cicfw_n47_display_capture(&values,1100,1000,&display);
+    if(display.status[N47_RPM]!=N47_STALE || display.value[N47_RPM]!=0) return 41;
+    if(!n47_pair_close(0xffffff00u,0x10u) || n47_pair_close(0,501)) return 42;
+    cicfw_n47_display_capture(0,0,1000,&display);
+    if(display.power_valid || display.status[N47_RPM]!=N47_MISSING) return 43;
     for(a=0;a<256;a++) for(b=0;b<256;b++) {
         req[0]=(unsigned char)a; req[1]=(unsigned char)b;
         if(cicfw_n47_identity_allowed(0xf7,0x12,req,2) !=
