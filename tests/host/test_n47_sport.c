@@ -1,5 +1,6 @@
 #include <assert.h>
 #include "../../examples/n47-sport/sport_gauge.h"
+#include "../../examples/n47-sport/sport_dial.h"
 #include "../../examples/n47-sport/sport_view.c"
 static int contains(lv_obj_t *obj,const char *s)
 {
@@ -32,6 +33,15 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportDial dial;
+        assert(n47_dial_create(&dial,previous,240,200,0xff6037)==0);
+        n47_dial_update(&dial,100,1);
+        assert(!lv_obj_has_flag(dial.meter,LV_OBJ_FLAG_HIDDEN));
+        n47_dial_update(&dial,0,0);
+        assert(lv_obj_has_flag(dial.meter,LV_OBJ_FLAG_HIDDEN));
+        lv_obj_del(dial.meter);
+    }
     assert(n47_sport_create(&v,800,480)==-1);
     for(i=0;i<10;i++) {
         assert(n47_sport_create(&v,1280,480)==0);
