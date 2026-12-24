@@ -81,6 +81,10 @@ jobs:
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_native_launch.c -pthread -o out/test_n47_native_launch
           out/test_n47_native_launch
+      - name: Test experimental N47 native module descriptor
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_native_module.c -o out/test_n47_native_module
+          out/test_n47_native_module
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB

@@ -212,3 +212,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Experimental N47 Sport Displays: two pages, BMW palette preview, and validated versioned configuration format (host prototype; no vehicle deployment).
 
 - Experimental N47 Sport Displays: settings view, SDK key handling, configuration persistence and one-shot queue worker; host prototype only, not a CIC release.
+
+- Experimental N47 native module descriptor exposes a disabled Sport Displays menu row; host test verifies no renderer launch. Not packaged or registered on target.
