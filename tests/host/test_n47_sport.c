@@ -2,6 +2,15 @@
 #include "../../examples/n47-sport/sport_gauge.h"
 #include "../../examples/n47-sport/sport_dial.h"
 #include "../../examples/n47-sport/sport_view.c"
+static unsigned pointer_pixels;
+static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
+{
+    long i,n=(long)(area->x2-area->x1+1)*(area->y2-area->y1+1);
+    for(i=0;i<n;i++)
+        if(lv_color_to32(pixels[i])==lv_color_to32(lv_color_hex(0xffefd8)))
+            pointer_pixels++;
+    lv_disp_flush_ready(drv);
+}
 static int contains(lv_obj_t *obj,const char *s)
 {
     unsigned i;
@@ -41,7 +50,7 @@ int main(void)
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
     lv_disp_drv_init(&driver);
-    driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw;
+    driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
     {
@@ -64,8 +73,15 @@ int main(void)
         assert(dial.triangle && dial.needle->opa==LV_OPA_TRANSP);
         n47_dial_update(&dial,100,1);
         assert(dial.valid && dial.value==100 && dial.needle->opa==LV_OPA_TRANSP);
+        pointer_pixels=0;
+        lv_obj_invalidate(dial.meter);
+        lv_refr_now(NULL);
+        assert(pointer_pixels>0);
         n47_dial_update(&dial,0,0);
         assert(!dial.valid);
+        pointer_pixels=0;
+        lv_refr_now(NULL);
+        assert(pointer_pixels==0);
         n47_dial_triangle(&dial,0);
         n47_dial_update(&dial,50,1);
         assert(dial.needle->opa==LV_OPA_COVER);
