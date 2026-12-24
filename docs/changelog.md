@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Connect native mailbox to child IPC supervision via bounded worker pump; host fork test verifies visible/key/STOP sequence. Worker launch and independent cancellation wiring remain pending.
+
 - Add native mailbox with nonblocking HMI trylock, terminal failure on contention and worker-owned STOP. Caller must independently cancel worker on HMI failure; not registered yet.
 
 - Add native HMI event adapter with capability and ABI checks, normalized key validation and terminal STOP on hide. No module registration or worker launch yet.
