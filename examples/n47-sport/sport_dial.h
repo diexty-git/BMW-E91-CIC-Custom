@@ -90,4 +90,15 @@ static int n47_dial_color(N47SportDial *d,unsigned long rgb)
     lv_obj_invalidate(d->meter);
     return 0;
 }
+static int n47_dial_limit(N47SportDial *d,int maximum)
+{
+    if(!d || !d->meter || maximum<4 || maximum>10000) return -1;
+    d->maximum=maximum;
+    lv_meter_set_scale_range(d->meter,d->scale,0,maximum,240,150);
+    lv_meter_set_indicator_end_value(d->meter,d->arc,maximum);
+    lv_meter_set_indicator_end_value(d->meter,d->shade,maximum);
+    lv_meter_set_indicator_end_value(d->meter,d->rim,maximum);
+    n47_dial_update(d,d->value,d->valid);
+    return 0;
+}
 #endif

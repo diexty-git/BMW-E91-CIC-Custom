@@ -6,6 +6,7 @@
 #include "../../examples/n47-sport/sport_input.h"
 #include "../../examples/n47-sport/sport_config.h"
 #include "../../examples/n47-sport/sport_storage.h"
+#include "../../examples/n47-sport/sport_apply.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -164,6 +165,16 @@ int main(void)
         n47_panel_snapshot(&panel,&d);
         assert(!strcmp(lv_label_get_text(panel.metrics[5]),"Engine speed: --"));
         assert(lv_bar_get_value(panel.rpm_bar)==0);
+        {
+            N47SportConfig cfg={6,1,500,1000};
+            lv_obj_t *meter=panel.power.meter;
+            assert(n47_config_apply(&panel,&input,&cfg)==0);
+            assert(panel.power.meter==meter && panel.power.maximum==500);
+            assert(panel.torque.maximum==1000 && panel.page==1 && input.theme==6);
+            assert(panel.power.arc->end_value==500 && panel.torque.rim->end_value==1000);
+            cfg.power=501;
+            assert(n47_config_apply(&panel,&input,&cfg)==-1 && panel.power.maximum==500);
+        }
         n47_panel_destroy(&panel);
         assert(!panel.root);
     }
