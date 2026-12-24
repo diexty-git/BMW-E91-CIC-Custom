@@ -11,7 +11,7 @@ static int spawn_(void *p,const char *s,char *const a[],int fd){
     _exit(2);}return (int)pid;
 }
 int main(void){
-    CicFwHostV1 h={0};N47NativeControl c;
+    CicFwHostV1 h={0};N47NativeControl c;int result=-99,i;
     h.abi_major=CICFW_MODULE_ABI_MAJOR;h.struct_size=sizeof h;
     h.capabilities=CICFW_HOST_CAP_KEY|CICFW_HOST_CAP_VISIBILITY;
     h.enter_fullscreen=noop;h.request_leave_fullscreen=leave_;h.spawn_logged=oldspawn;
@@ -19,8 +19,11 @@ int main(void){
     assert(!n47_control_start(&c,&h));
     assert(n47_control_event(&c,CICFW_MOD_EV_VISIBILITY,1,NULL)==1);
     assert(!pthread_mutex_lock(&c.lock));
+    assert(n47_control_status(&c,&result)==0 && result==-99);
     assert(n47_control_event(&c,CICFW_MOD_EV_VISIBILITY,0,NULL)==1);
     assert(!n47_control_cancel(&c));
     pthread_mutex_unlock(&c.lock);
+    for(i=0;i<5000 && !n47_control_status(&c,&result);i++)usleep(1000);
+    assert(i<5000 && result==0);
     assert(!n47_control_join(&c) && leaves==1);return 0;
 }

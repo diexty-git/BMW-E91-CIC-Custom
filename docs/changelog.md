@@ -232,3 +232,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Replace mutex-dependent native cancellation with a one-shot pipe EOF signal; test cancellation while control mutex is held. Target descriptor inheritance still requires validation.
 
 - Route native control visibility and key events through mailbox; hidden view and mailbox failure trigger independent cancellation. Menu activation remains disabled.
+
+- Add nonblocking native control completion observation for HMI, including contention and completion tests. Joining and host lease retirement remain off HMI.

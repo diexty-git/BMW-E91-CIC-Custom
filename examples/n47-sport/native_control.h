@@ -59,6 +59,17 @@ static int n47_control_event(N47NativeControl *c,uint32_t kind,uint32_t id,const
     if(r<0)n47_control_cancel(c);
     return r;
 }
+/* HMI-safe observation only. No join or child inspection on HMI. */
+static int n47_control_status(N47NativeControl *c,int *result)
+{
+    int done;
+    if(!c || !result)return -1;
+    if(pthread_mutex_trylock(&c->lock))return 0;
+    done=c->done;
+    if(done)*result=c->result;
+    pthread_mutex_unlock(&c->lock);
+    return done;
+}
 static int n47_control_join(N47NativeControl *c)
 {
     if(pthread_join(c->thread,NULL))return -1;
