@@ -264,8 +264,20 @@ int main(void)
         gfx_w=1280;
         assert(n47_lifecycle_open(&app,&api,dir,mock_identify)==0);
         assert(n47_lifecycle_step(&app,50)==0);
-        assert(n47_lifecycle_key(&app,&key)==N47_APP_EXIT);
-        assert(n47_lifecycle_close(&app)==0 && !app.live);
+        key.key=CICFW_KEY_DOWN;
+        assert(n47_lifecycle_key(&app,&key)==N47_APP_HANDLED);
+        key.key=CICFW_KEY_PUSH;
+        assert(n47_lifecycle_key(&app,&key)==N47_APP_HANDLED);
+        assert(app.shell.diag.active);
+        {
+            int rc;
+            unsigned tries=0;
+            do {
+                rc=n47_lifecycle_close(&app);
+                if(rc==1) usleep(1000);
+            } while(rc==1 && ++tries<2000);
+            assert(rc==0 && !app.live);
+        }
         lv_disp_set_default(old);
         assert(rmdir(dir)==0);
     }
@@ -273,7 +285,7 @@ int main(void)
         N47SportDisplay display;
         CicFwGfxV1 api={CICFW_GFX_ABI_MAJOR,sizeof api,mock_gfx_open,mock_display_present,mock_gfx_close,NULL,NULL};
         lv_disp_t *old=lv_disp_get_default();
-        unsigned before=gfx_presented;
+        int before=gfx_presented;
         gfx_w=1280;
         assert(n47_display_open(&display,&api)==0);
         lv_obj_set_style_bg_color(lv_disp_get_scr_act(display.display),lv_color_hex(0x123456),0);
