@@ -3,6 +3,7 @@
 #include "../../examples/n47-sport/sport_dial.h"
 #include "../../examples/n47-sport/sport_view.c"
 #include "../../examples/n47-sport/sport_panel.h"
+#include "../../examples/n47-sport/sport_input.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -90,7 +91,20 @@ int main(void)
     }
     {
         N47SportPanel panel;
+        N47SportInput input={0,0,0};
+        CicFwKeyEventV1 key={sizeof key,CICFW_KEY_CW,1,1};
         assert(n47_panel_create(&panel,previous,0)==0);
+        assert(n47_input_key(&panel,&input,&key)==N47_INPUT_HANDLED && panel.page==1);
+        key.key=CICFW_KEY_PUSH;
+        assert(n47_input_key(&panel,&input,&key)==N47_INPUT_HANDLED && input.editing);
+        key.key=CICFW_KEY_CW;
+        assert(n47_input_key(&panel,&input,&key)==N47_INPUT_HANDLED && input.preview==1);
+        key.key=CICFW_KEY_BACK;
+        assert(n47_input_key(&panel,&input,&key)==N47_INPUT_HANDLED && !input.editing && input.theme==0);
+        assert(n47_input_key(&panel,&input,&key)==N47_INPUT_EXIT);
+        key.pressed=0;
+        assert(n47_input_key(&panel,&input,&key)==N47_INPUT_IGNORED);
+        n47_panel_page(&panel,0);
         n47_panel_update(&panel,42,1,119,1);
         assert(panel.power.value==42 && panel.torque.value==119);
         assert(!strcmp(lv_label_get_text(panel.power_text),"42 PS"));
