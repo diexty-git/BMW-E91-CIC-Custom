@@ -40,6 +40,34 @@ jobs:
               for forbidden in (b'sysreboot', b'mount -', b'rm -', b'cp ', b'mv ', b'chmod ', b'cfwtool', b'dlopen', b'@PAYLOAD_HASHES@'):
                   assert forbidden not in script, forbidden
               subprocess.run(['sh', '-n'], input=script, check=True)
+              import tempfile
+              from pathlib import Path
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp)
+                  usb = root / 'usb'
+                  (usb / 'CFW').mkdir(parents=True)
+                  hdd = root / 'hdd'
+                  efs = root / 'efs'
+                  hdd.mkdir()
+                  efs.mkdir()
+                  (hdd / 'sentinel').write_bytes(b'unchanged')
+                  (efs / 'sentinel').write_bytes(b'unchanged')
+                  def snapshot():
+                      return {str(p.relative_to(root)): p.read_bytes() if p.is_file() else None
+                              for base in (hdd, efs) for p in base.rglob('*')}
+                  before = snapshot()
+                  isolated = script.replace(b'USB=/fs/usb0', ('USB="' + str(usb) + '"').encode())
+                  isolated = isolated.replace(b'DIR=/mnt/hbdebug/cicfw', ('DIR="' + str(hdd) + '"').encode())
+                  isolated = isolated.replace(b'EFS=/mnt/EFS_RO', ('EFS="' + str(efs) + '"').encode())
+                  subprocess.run(['sh'], input=isolated, check=True, timeout=30)
+                  assert not (usb / 'CFWINSTALL.TXT').exists()
+                  (usb / 'CFW/check_only').touch()
+                  subprocess.run(['sh'], input=isolated, check=True, timeout=30)
+                  report = (usb / 'CFWINSTALL.TXT').read_text()
+                  assert 'CHECK_COMPLETE' in report
+                  assert 'CHECK_ONLY' in report
+                  assert snapshot() == before
+                  assert sorted(str(p.relative_to(usb)) for p in usb.rglob('*') if p.is_file()) == ['CFW/check_only', 'CFWINSTALL.TXT']
           PY
       - name: Upload diagnostic-only USB
         uses: actions/upload-artifact@v4
