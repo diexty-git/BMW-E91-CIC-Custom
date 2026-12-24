@@ -172,7 +172,7 @@ class InstallerTests(unittest.TestCase):
         apps = self.hdd / 'apps'
         self.assertEqual((apps / 'old/active').read_text().strip(), '0.10.0')
         self.assertEqual((apps / 'old/0.10.0/lib.so').read_bytes(), b'0.10.0')
-        self.assertFalse((apps / 'old/0.9.4').exists())
+        self.assertTrue((apps / 'old/0.9.4').exists())
         for name in ('same', 'newer', 'abi', 'text'):
             self.assertEqual((apps / name / 'active').read_text().strip(), have[name])
         self.assertFalse((apps / 'fresh').exists())
@@ -327,6 +327,32 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual((self.hdd / 'routes.ini').read_bytes(),
                          ''.join('R%02d=%s\n' % (i, n) for i, n in enumerate(names)).encode())
 
+    def test_check_only_no_install(self):
+        (self.usb / 'CFW/check_only').touch()
+        (self.usb / 'CFW/cfwtool').unlink()
+        rc, log = self.run_installer()
+        self.assertEqual(rc, 0, log)
+        self.assertIn('CHECK_COMPLETE', log)
+        self.assertFalse(self.flash.exists())
+        self.assertFalse(self.hdd.exists())
+        self.assertFalse((self.t / 'mount.log').exists())
+
+    def test_foreign_slot_preserved(self):
+        foreign = self.flash.parent / 'R00'
+        foreign.mkdir()
+        (foreign / 'R00.manifest').write_bytes(b'foreign')
+        rc, log = self.run_installer()
+        self.assertEqual(rc, 88, log)
+        self.assertIn('SLOT_OWNERSHIP_UNKNOWN', log)
+        self.assertEqual((foreign / 'R00.manifest').read_bytes(), b'foreign')
+        self.assertFalse(self.flash.exists())
+
+    def test_unknown_flash_capacity(self):
+        rc, log = self.run_installer(DF_FREE='unknown')
+        self.assertEqual(rc, 87, log)
+        self.assertIn('EFS_FREE_UNKNOWN', log)
+        self.assertFalse(self.flash.exists())
+
     def test_old_flash_entry_migrates_to_manifest(self):
         app = self.hdd / 'apps/demo'
         (app / '1').mkdir(parents=True)
@@ -338,6 +364,8 @@ class InstallerTests(unittest.TestCase):
             (old / ('R00.' + ext)).write_bytes(b'old')
         (self.alt / 'R00').mkdir()
         (self.alt / 'R00/R00.xml').write_bytes(b'old')
+        (old / 'R00.manifest').write_bytes(b'<file>Plugins/CFW/CFW.so</file>')
+        (self.alt / 'R00/R00.manifest').write_bytes(b'<file>Plugins/CFW/CFW.so</file>')
         self.hdd.mkdir(parents=True, exist_ok=True)
         (self.hdd / 'menu').mkdir()
         (self.hdd / 'menu/R01.so').write_bytes(b'old')
