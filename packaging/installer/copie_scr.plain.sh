@@ -239,10 +239,13 @@ prog "50 INSTALANDO PLUGIN CFW / INSTALLING CFW PLUGIN"
 PCHG=0
 for S in so xml manifest; do "$V" verify "$TARGET/CFW.$S" "$PAY/CFW.$S" || PCHG=1; done
 if [ "$PCHG" = 1 ]; then
- # Espacio: la flash del CIC suele ir al 99 %. Sin df legible se sigue con aviso.
+ # Espacio: abortar si no se puede determinar el espacio libre.
  # Sin case dentro de $( ): el pdksh del CIC no lo parsea (syntax error `;;').
  efs_free
- if [ -n "$FREE" ] && [ "$FREE" -lt "$MIN_FREE_KB" ]; then
+ if [ -z "$FREE" ]; then
+  echo "EFS_FREE_UNKNOWN"; flush; exit 87
+ fi
+ if [ "$FREE" -lt "$MIN_FREE_KB" ]; then
   echo "EFS_FULL_NO_CHANGE (necesita $MIN_FREE_KB KiB)"; flush; exit 87
  fi
  backup || { echo BACKUP_FAILED_NO_CHANGE; flush; exit 84; }
@@ -256,12 +259,12 @@ if [ "$PCHG" = 1 ]; then
  done
  if [ "$OK" = 1 ]; then
   for S in so xml manifest; do
-   chmod 555 "$TARGET/.CFW.$S.new"
-   mv -f "$TARGET/.CFW.$S.new" "$TARGET/CFW.$S" && "$V" verify "$TARGET/CFW.$S" "$PAY/CFW.$S" || OK=0
+   chmod 555 "$TARGET/.CFW.$S.new" || { OK=0; break; }
+   mv -f "$TARGET/.CFW.$S.new" "$TARGET/CFW.$S" && "$V" verify "$TARGET/CFW.$S" "$PAY/CFW.$S" || { OK=0; break; }
   done
  fi
  rm -f "$TARGET"/.CFW.*.new
- ro
+ ro || { echo "REMOUNT_RO_FAILED"; flush; exit 86; }
  if [ "$OK" != 1 ]; then echo "PLUGIN_WRITE_FAILED (ver CFWBACKUP)"; ls -l "$TARGET"; flush; exit 86; fi
  echo PLUGIN_INSTALLED; CHANGED=1
 else
