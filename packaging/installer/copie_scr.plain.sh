@@ -262,6 +262,14 @@ if [ "$PCHG" = 1 ]; then
  if [ "$FREE" -lt "$MIN_FREE_KB" ]; then
   echo "EFS_FULL_NO_CHANGE (necesita $MIN_FREE_KB KiB)"; flush; exit 87
  fi
+ # Refuse partial pre-existing installations: recovery needs a known baseline.
+ BASE_COUNT=0
+ for S in so xml manifest; do
+  [ -f "$TARGET/CFW.$S" ] && BASE_COUNT=$((BASE_COUNT + 1))
+ done
+ if [ "$BASE_COUNT" != 0 ] && [ "$BASE_COUNT" != 3 ]; then
+  echo "PARTIAL_BASELINE_NO_FLASH_CHANGE"; flush; exit 84
+ fi
  backup || { echo BACKUP_FAILED_NO_CHANGE; flush; exit 84; }
  flush
  rw || { echo REMOUNT_RW_FAIL_NO_CHANGE; flush; exit 85; }
@@ -278,6 +286,29 @@ if [ "$PCHG" = 1 ]; then
   done
  fi
  rm -f "$TARGET"/.CFW.*.new
+ if [ "$OK" != 1 ]; then
+  RESTORED=1
+  if [ "$BASE_COUNT" = 3 ]; then
+   # backup() either created N or reused L; locate the latest verified copy.
+   B=1
+   while [ -d "$USB/CFWBACKUP/$B" ]; do B=$((B + 1)); done
+   B=$((B - 1))
+   for S in so xml manifest; do
+    SRC="$USB/CFWBACKUP/$B/CFW.$S"
+    cp "$SRC" "$TARGET/.CFW.$S.new" &&
+    "$V" verify "$SRC" "$TARGET/.CFW.$S.new" &&
+    chmod 555 "$TARGET/.CFW.$S.new" &&
+    mv -f "$TARGET/.CFW.$S.new" "$TARGET/CFW.$S" &&
+    "$V" verify "$SRC" "$TARGET/CFW.$S" || RESTORED=0
+   done
+  else
+   for S in so xml manifest; do
+    rm -f "$TARGET/CFW.$S" || RESTORED=0
+   done
+  fi
+  rm -f "$TARGET"/.CFW.*.new
+  echo "FLASH_ROLLBACK_RESULT $RESTORED"
+ fi
  ro || { echo "REMOUNT_RO_FAILED"; flush; exit 86; }
  if [ "$OK" != 1 ]; then echo "PLUGIN_WRITE_FAILED (ver CFWBACKUP)"; ls -l "$TARGET"; flush; exit 86; fi
  echo PLUGIN_INSTALLED; CHANGED=1
