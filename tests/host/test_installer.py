@@ -91,16 +91,29 @@ class InstallerTests(unittest.TestCase):
 
     def test_corrupted_payload_rejected(self):
         pay = self.usb / 'CFW'
+        # The helper itself is executed before its hash can be checked.
+        # Test all other mandatory payload files and the optional splash.
+        (pay / 'cfwsplash').write_bytes(b'original splash')
         hashes = '\n'.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name
                            for p in sorted(pay.iterdir()) if p.is_file())
         self.script.write_text(self.script.read_text().replace('@PAYLOAD_HASHES@', hashes))
-        (pay / 'runtime.so').write_bytes(b'corrupted')
-        rc, log = self.run_installer()
-        self.assertEqual(rc, 81, log)
-        self.assertIn('HASH_MISMATCH runtime.so', log)
-        self.assertFalse(self.hdd.exists())
-        self.assertFalse(self.flash.exists())
-        self.assertFalse((self.t / 'mount.log').exists())
+        for name in ('CFW.so', 'CFW.xml', 'CFW.manifest', 'runtime.so',
+                     'libcicfw-gfx.so', 'LVGL-LICENCE.txt', 'pkg.sh', 'slots.sh',
+                     'slot.xml', 'slot.manifest', 'cfwsplash'):
+            with self.subTest(file=name):
+                target = pay / name
+                original = target.read_bytes()
+                try:
+                    target.write_bytes(original + b'corrupted')
+                    rc, log = self.run_installer()
+                    self.assertEqual(rc, 81, log)
+                    self.assertIn('HASH_MISMATCH ' + name, log)
+                    self.assertNotIn('SPLASH_STARTED', log)
+                    self.assertFalse(self.hdd.exists())
+                    self.assertFalse(self.flash.exists())
+                    self.assertFalse((self.t / 'mount.log').exists())
+                finally:
+                    target.write_bytes(original)
 
     def test_install_then_up_to_date(self):
         rc, log = self.run_installer()
