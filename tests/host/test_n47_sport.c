@@ -4,6 +4,7 @@
 #include "../../examples/n47-sport/sport_view.c"
 #include "../../examples/n47-sport/sport_panel.h"
 #include "../../examples/n47-sport/sport_input.h"
+#include "../../examples/n47-sport/sport_config.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -48,6 +49,21 @@ int main(void)
         assert(p[0].x==100 && p[0].y==36);
         assert(p[1].x==107 && p[1].y==20);
         assert(p[2].x==93 && p[2].y==20);
+    }
+    {
+        N47SportConfig c,loaded;
+        char buf[128];
+        n47_config_defaults(&c);
+        assert(c.power==200 && c.torque==400);
+        c.theme=6; c.page=1; c.power=500; c.torque=1000;
+        assert(n47_config_format(&c,buf,sizeof buf)==0);
+        assert(n47_config_parse(buf,&loaded)==0);
+        assert(loaded.theme==6 && loaded.page==1 && loaded.power==500 && loaded.torque==1000);
+        assert(n47_config_parse("version=1\ntheme=99\npage=0\npower=200\ntorque=400\n",&loaded)==-1);
+        assert(loaded.theme==6);
+        assert(n47_config_format(&c,buf,4)==-1);
+        c.power=501;
+        assert(n47_config_format(&c,buf,sizeof buf)==-1);
     }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);

@@ -154,3 +154,5 @@ The version text is `CF_VERSION_TEXT` in [runtime.c](../src/runtime/runtime.c). 
 CFW installs the graphics provider and the native runtime. A plugin that uses LVGL carries its own **static** copy in its renderer
 and ships the licence; the shared LVGL and UI libraries are not on the production USB. Never link LVGL into the native adapter or
 the recovery process. The agent kit's graphical template still links the shared UI libraries for host previews.
+
+- Experimental N47 Sport Displays: two pages, BMW palette preview, and validated versioned configuration format (host prototype; no vehicle deployment).
