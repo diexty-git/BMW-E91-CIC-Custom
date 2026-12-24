@@ -1,0 +1,49 @@
+# QNX 6.3 SH4 build checklist
+
+Target: CIC HIGH, SuperH little-endian, QNX 6.3. This is not an NBT ARM build.
+
+## Prerequisites
+
+Use a legitimately obtained QNX 6.3 development environment with the SH target and GCC 3.3.5. Do not commit SDK files, license keys, firmware or proprietary vehicle libraries. The project does not distribute the SDK.
+
+On Windows PowerShell, adjust these example paths to the actual installation:
+
+```powershell
+$env:QNX_HOST = 'C:/QNX630/host/win32/x86'
+$env:QNX_TARGET = 'C:/QNX630/target/qnx6'
+python tools/check_qnx_toolchain.py
+```
+
+Python 3.10+ and a host compiler are also required. A successful smoke test verifies the compiler/linker and ELF architecture, not CIC runtime compatibility.
+
+## Build and host tests
+
+From the repository root, follow the README prerequisites for LVGL and graphics:
+
+```
+python tools/build_lvgl.py --host
+python tools/build_ui.py --host
+python tools/run_host_tests.py
+python tools/build_gfx.py
+python tools/build.py
+```
+
+Check the build output and out/receipt.txt. Do not use packages from a failed or incomplete build. No build step should deploy to a vehicle.
+
+## Separate diagnostic package
+
+```
+python tools/build_check_usb.py
+```
+
+This creates out/CFW-check-only-usb.zip without the QNX SDK. CI tests the decoded script with filesystem fixtures. It has not yet been validated on physical CIC hardware.
+
+## Release gates
+
+- Host regression and mutation tests pass.
+- Licensed QNX SDK smoke test passes.
+- Full SH4 build and ELF/XML/flash budget checks pass.
+- Verify firmware-specific HMI ABI and recovery procedure on a bench unit.
+- Validate existing plugins and read-only diagnostics before enabling new functionality.
+
+N47 DDE live-data identifiers are not established by N57 testing. Do not assume compatibility or enable diagnostic writes.
