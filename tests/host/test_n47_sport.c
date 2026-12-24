@@ -1,8 +1,10 @@
 #include <assert.h>
 #include "../../examples/n47-sport/sport_gfx.h"
+#include "../../examples/n47-sport/sport_display.h"
 static int gfx_w=1280,gfx_closed,gfx_presented;
 static int mock_gfx_open(void **c,int *w,int *h){*c=&gfx_w;*w=gfx_w;*h=480;return 0;}
 static int mock_gfx_present(void *c,const unsigned char *p,unsigned stride){assert(c==&gfx_w && stride==5120 && p[0]==0x12);gfx_presented++;return 0;}
+static int mock_display_present(void *c,const unsigned char *p,unsigned stride){assert(c==&gfx_w && p && stride==5120);gfx_presented++;return 0;}
 static int mock_gfx_close(void *c){assert(c==&gfx_w);gfx_closed++;return 0;}
 #include "../../examples/n47-sport/sport_gauge.h"
 #include "../../examples/n47-sport/sport_dial.h"
@@ -251,6 +253,20 @@ int main(void)
     driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw; driver.flush_cb=test_flush;
     assert(lv_disp_drv_register(&driver));
     previous=lv_scr_act();
+    {
+        N47SportDisplay display;
+        CicFwGfxV1 api={CICFW_GFX_ABI_MAJOR,sizeof api,mock_gfx_open,mock_display_present,mock_gfx_close,NULL,NULL};
+        lv_disp_t *old=lv_disp_get_default();
+        unsigned before=gfx_presented;
+        gfx_w=1280;
+        assert(n47_display_open(&display,&api)==0);
+        lv_obj_set_style_bg_color(lv_disp_get_scr_act(display.display),lv_color_hex(0x123456),0);
+        assert(n47_display_step(&display,50)==0);
+        lv_refr_now(display.display);
+        assert(gfx_presented>before && !display.gfx.error);
+        assert(n47_display_close(&display)==0);
+        lv_disp_set_default(old);
+    }
     {
         N47SportShell shell;
         N47SaveService service;

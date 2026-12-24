@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Experimental N47 LVGL display adapter registers a bounded draw buffer, forwards flushes to the public GFX provider and removes the display before releasing the overlay; tested with a mock provider.
+
 - Experimental N47 graphics adapter validates the public GFX ABI, requires 1280x480, accumulates LVGL tiles into a BGRA frame and releases the overlay on close. Mock provider tests only.
 
 - Experimental N47 shell forwards committed settings to the event-driven persistence worker without bypassing diagnostic navigation.
