@@ -21,3 +21,5 @@ jobs:
         run: python3 -m unittest discover -s tests/host -p test_installer.py -v
       - name: Installer safety mutation tests
         run: python3 tools/test_installer_mutations.py
+      - name: SHA-256 reference vectors
+        run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
