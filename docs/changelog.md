@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add build-only QNX SH4 recipe for the timed N47 smoke executable with ELF and dependency checks; requires licensed QNX SDK, not yet target-built.
+
 - Add a timed 15-second Sport Displays smoke executable using the public graphics provider. No physical input or ECU access; host compile and argument guard only, not a vehicle release.
 
 - Experimental N47 process lifecycle combines display, shell and settings worker; shutdown cancels active identification before releasing UI and overlay. Mock provider only.
