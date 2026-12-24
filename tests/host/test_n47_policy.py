@@ -57,7 +57,7 @@ int main(void) {
     def test_identity_only(self):
         source = r'''
 #include "cicfw/n47_worker.h"
-#include "cicfw/n47_values.h"
+#include "cicfw/n47_derived.h"
 static unsigned mode, opens, sends, reads, closes;
 static int op(void *p,cicfw_u32 d) { (void)p;(void)d; ++opens; return mode==1?-1:0; }
 static int tx(void *p,unsigned target,unsigned tester,const unsigned char *r,unsigned n,cicfw_u32 d) { (void)p;(void)d; ++sends; return mode==2 || !cicfw_n47_identity_allowed(tester,target,r,n)?-1:0; }
@@ -68,6 +68,7 @@ static int stop(void *p) { (void)p; return mode==5 || (mode==6 && opens); }
 int main(void) {
     unsigned a,b;
     CicFwN47Values values;
+    double kw,ps,bar;
     CicFwN47Transport transport={op,tx,rx,cl,clk,stop};
     unsigned expected[7]={N47_DONE,N47_FAILED,N47_FAILED,N47_TIMEOUT,N47_FAILED,N47_CANCELLED,N47_CANCELLED};
     CicFwDiagFrame f;
@@ -81,6 +82,21 @@ int main(void) {
     if(cicfw_n47_value_status(&values.signal[N47_RPM],0xffffff00u+1000u,1000)!=N47_STALE) return 31;
     cicfw_n47_values_invalidate(&values);
     if(cicfw_n47_value_status(&values.signal[N47_RPM],0,1000)!=N47_MISSING) return 32;
+    if(cicfw_n47_power(&values,0,1000,&kw,&ps)) return 33;
+    values.signal[N47_RPM].valid=values.signal[N47_TORQUE_NM].valid=1;
+    values.signal[N47_RPM].updated=values.signal[N47_TORQUE_NM].updated=0;
+    values.signal[N47_RPM].value=3000;
+    values.signal[N47_TORQUE_NM].value=350;
+    if(!cicfw_n47_power(&values,0,1000,&kw,&ps) || kw<109.95 || kw>109.96 || ps<149.49 || ps>149.51) return 34;
+    if(cicfw_n47_power(&values,1000,1000,&kw,&ps) || kw!=0 || ps!=0) return 35;
+    values.signal[N47_RPM].value=7000;
+    if(cicfw_n47_power(&values,0,1000,&kw,&ps)) return 36;
+    values.signal[N47_BOOST_ABS_KPA].valid=values.signal[N47_AMBIENT_KPA].valid=1;
+    values.signal[N47_BOOST_ABS_KPA].value=250;
+    values.signal[N47_AMBIENT_KPA].value=100;
+    if(!cicfw_n47_gauge_boost(&values,0,1000,&bar) || bar!=1.5) return 37;
+    values.signal[N47_AMBIENT_KPA].valid=0;
+    if(cicfw_n47_gauge_boost(&values,0,1000,&bar) || bar!=0) return 38;
     for(a=0;a<256;a++) for(b=0;b<256;b++) {
         req[0]=(unsigned char)a; req[1]=(unsigned char)b;
         if(cicfw_n47_identity_allowed(0xf7,0x12,req,2) !=
