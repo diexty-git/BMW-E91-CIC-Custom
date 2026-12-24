@@ -19,3 +19,5 @@ jobs:
           sh -n packaging/hdd/slots.sh
       - name: Installer regression tests
         run: python3 -m unittest discover -s tests/host -p test_installer.py -v
+      - name: Installer safety mutation tests
+        run: python3 tools/test_installer_mutations.py
