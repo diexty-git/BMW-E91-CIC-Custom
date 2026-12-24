@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Document the N47 target build gate and publish the Linux-only smoke executable as a distinctly labelled CI artifact; check target recipe syntax.
+
 - Add build-only QNX SH4 recipe for the timed N47 smoke executable with ELF and dependency checks; requires licensed QNX SDK, not yet target-built.
 
 - Add a timed 15-second Sport Displays smoke executable using the public graphics provider. No physical input or ECU access; host compile and argument guard only, not a vehicle release.

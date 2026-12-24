@@ -47,3 +47,18 @@ This creates out/CFW-check-only-usb.zip without the QNX SDK. CI tests the decode
 - Validate existing plugins and read-only diagnostics before enabling new functionality.
 
 N47 DDE live-data identifiers are not established by N57 testing. Do not assume compatibility or enable diagnostic writes.
+
+## N47 Sport Displays timed smoke build
+
+After the SDK smoke check succeeds, run:
+
+```
+python tools/build_n47_sport.py
+```
+
+Expected output: `out/n47-sport-sh4/n47-sport-smoke` and `receipt.txt`.
+The recipe checks ELF architecture and dynamic dependencies. The executable
+requires the matching installed CFW graphics and shared LVGL libraries.
+It is a 15-second renderer smoke test, with no ECU access or physical input.
+Do not install or run it on a vehicle until target build and bench recovery
+checks have passed. Linux CI artifacts are not CIC binaries.
