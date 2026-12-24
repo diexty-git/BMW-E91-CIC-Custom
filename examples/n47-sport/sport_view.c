@@ -26,6 +26,20 @@ int n47_sport_create(N47SportView *v,int width,int height)
     n47_sport_layout(v->ui,v->power,v->torque,v->rpm,v->boost,width);
     return 0;
 }
+/* Explicit opt-in; original SDK appearance remains the default. */
+int n47_sport_set_theme(N47SportView *v,unsigned theme)
+{
+    const N47SportPalette *p;
+    if(!v || !v->ui || theme>=N47_THEME_COUNT) return -1;
+    p=&n47_palettes[theme];
+    lv_obj_set_style_bg_color(cicfw_ui_screen(v->ui),lv_color_hex(p->background),0);
+    lv_obj_set_style_bg_color(cicfw_ui_content(v->ui),lv_color_hex(p->background),0);
+    n47_sport_color_tile(v->power,p);
+    n47_sport_color_tile(v->torque,p);
+    n47_sport_color_tile(v->rpm,p);
+    n47_sport_color_tile(v->boost,p);
+    return 0;
+}
 void n47_sport_update(N47SportView *v,const CicFwN47Display *d)
 {
     char buf[32];

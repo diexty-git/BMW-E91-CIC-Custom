@@ -17,7 +17,7 @@ int main(void)
     CicFwN47Display d;
     CicFwN47Values values;
     lv_obj_t *previous;
-    unsigned i;
+    unsigned i,j;
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
     lv_disp_drv_init(&driver);
@@ -39,6 +39,14 @@ int main(void)
         assert(contains(v.torque,"350"));
         assert(contains(v.rpm,"3000"));
         assert(contains(v.boost,"Unavailable"));
+        for(j=0;j<N47_THEME_COUNT;j++) {
+            lv_obj_t *power=v.power;
+            assert(n47_sport_set_theme(&v,j)==0);
+            assert(v.power==power && contains(v.power,"149"));
+            assert(lv_color_to32(lv_obj_get_style_bg_color(v.power,0))==
+                   lv_color_to32(lv_color_hex(n47_palettes[j].tile)));
+        }
+        assert(n47_sport_set_theme(&v,N47_THEME_COUNT)==-1);
         lv_scr_load(cicfw_ui_screen(v.ui));
         lv_obj_update_layout(cicfw_ui_screen(v.ui));
         assert(lv_obj_get_x(v.power)+lv_obj_get_width(v.power)<=lv_obj_get_x(v.torque));

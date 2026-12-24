@@ -25,4 +25,24 @@ static void n47_sport_layout(CicFwUi *ui,lv_obj_t *power,lv_obj_t *torque,
     lv_obj_set_pos(rpm,width-310,8);
     lv_obj_set_pos(boost,width-310,150);
 }
+enum { N47_THEME_CLASSIC, N47_THEME_M, N47_THEME_DIGITAL, N47_THEME_NIGHT, N47_THEME_COUNT };
+typedef struct { unsigned long background, tile, accent, text; } N47SportPalette;
+static const N47SportPalette n47_palettes[N47_THEME_COUNT]={
+    {0x101010,0x24201c,0xe77b26,0xffffff},
+    {0x16191e,0x262b33,0xe74640,0xffffff},
+    {0x101d2c,0x203449,0x55b9ff,0xe8f5ff},
+    {0x080808,0x1b1010,0x9c3922,0xe4a58c}
+};
+static void n47_sport_color_tile(lv_obj_t *tile,const N47SportPalette *p)
+{
+    unsigned i;
+    lv_obj_set_style_bg_color(tile,lv_color_hex(p->tile),0);
+    lv_obj_set_style_border_color(tile,lv_color_hex(p->accent),0);
+    lv_obj_set_style_border_width(tile,2,0);
+    for(i=0;i<lv_obj_get_child_cnt(tile);i++) {
+        lv_obj_t *child=lv_obj_get_child(tile,i);
+        if(lv_obj_check_type(child,&lv_label_class))
+            lv_obj_set_style_text_color(child,lv_color_hex(p->text),0);
+    }
+}
 #endif
