@@ -25,13 +25,17 @@ static void n47_sport_layout(CicFwUi *ui,lv_obj_t *power,lv_obj_t *torque,
     lv_obj_set_pos(rpm,width-310,8);
     lv_obj_set_pos(boost,width-310,150);
 }
-enum { N47_THEME_CLASSIC, N47_THEME_M, N47_THEME_DIGITAL, N47_THEME_NIGHT, N47_THEME_COUNT };
+enum { N47_THEME_CLASSIC, N47_THEME_M, N47_THEME_DIGITAL, N47_THEME_NIGHT, N47_THEME_M_LIGHT_BLUE, N47_THEME_M_DARK_BLUE, N47_THEME_WHITE, N47_THEME_COUNT };
 typedef struct { unsigned long background, tile, accent, text; } N47SportPalette;
+/* BMW-inspired display approximations, not measured OEM calibration. */
 static const N47SportPalette n47_palettes[N47_THEME_COUNT]={
-    {0x101010,0x24201c,0xe77b26,0xffffff},
-    {0x16191e,0x262b33,0xe74640,0xffffff},
-    {0x101d2c,0x203449,0x55b9ff,0xe8f5ff},
-    {0x080808,0x1b1010,0x9c3922,0xe4a58c}
+    {0x101010,0x24201c,0xff7800,0xffffff},
+    {0x16191e,0x262b33,0xe22718,0xffffff},
+    {0x101d2c,0x203449,0x0066b1,0xe8f5ff},
+    {0x080808,0x1b1010,0x9c3922,0xe4a58c},
+    {0x101820,0x20303b,0x81c4ff,0xffffff},
+    {0x101321,0x20283b,0x16588e,0xe8f5ff},
+    {0x101010,0x242424,0xe5e5e5,0xffffff}
 };
 static void n47_sport_color_tile(lv_obj_t *tile,const N47SportPalette *p)
 {
