@@ -44,6 +44,10 @@ jobs:
           name: N47-sport-LINUX-HOST-ONLY
           path: out/n47-sport-smoke
           if-no-files-found: error
+      - name: Test N47 input bridge wire protocol
+        run: |
+          gcc -std=c89 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_bridge.c -o out/test_n47_bridge
+          out/test_n47_bridge
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB

@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add experimental fixed-size N47 input bridge protocol for normalized key, visibility and stop messages, with strict decoding and host tests. No IPC transport or native module yet.
+
 - Document the N47 target build gate and publish the Linux-only smoke executable as a distinctly labelled CI artifact; check target recipe syntax.
 
 - Add build-only QNX SH4 recipe for the timed N47 smoke executable with ELF and dependency checks; requires licensed QNX SDK, not yet target-built.
