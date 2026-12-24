@@ -111,6 +111,20 @@ if [ -f "$PAY/check_only" ]; then
  for R in $SLOTS; do
   [ -d "$PLUG/$R" ] && ls -ld "$PLUG/$R"
  done
+ echo "== platform =="
+ uname -m
+ echo "== existing CFW files =="
+ for F in CFW.so CFW.xml CFW.manifest; do
+  [ -f "$TARGET/$F" ] && ls -l "$TARGET/$F"
+ done
+ echo "== runtime files =="
+ for F in runtime.so libcicfw-gfx.so pkg.sh routes.ini; do
+  [ -f "$DIR/$F" ] && ls -l "$DIR/$F"
+ done
+ echo "== HMI executables (metadata only) =="
+ for F in "$EFS"/bin/HmiMain "$EFS"/opt/bin/HmiMain "$EFS"/Hmi/bin/HmiMain; do
+  [ -f "$F" ] && ls -l "$F"
+ done
  echo "CHECK_COMPLETE (not a compatibility certification)"
  flush
  exit 0
