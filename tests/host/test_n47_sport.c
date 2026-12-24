@@ -16,6 +16,7 @@
 #include "../../examples/n47-sport/sport_persistence.h"
 #include "../../examples/n47-sport/sport_queue_worker.h"
 #include "../../examples/n47-sport/sport_save_service.h"
+#include "../../examples/n47-sport/sport_telemetry.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -155,6 +156,27 @@ int main(void)
         n47_save_queue_destroy(&q);
         snprintf(path,sizeof path,"%s/sport_config.ini",dir);
         assert(unlink(path)==0 && rmdir(dir)==0);
+    }
+    {
+        N47Telemetry m;
+        CicFwN47Values values;
+        CicFwN47Display display;
+        memset(&values,0,sizeof values);
+        assert(n47_telemetry_init(&m)==0);
+        assert(n47_telemetry_read(&m,1000,1500,&display)==0 && !display.power_valid);
+        values.signal[N47_RPM].value=3000;
+        values.signal[N47_RPM].updated=1000;
+        values.signal[N47_RPM].valid=1;
+        values.signal[N47_TORQUE_NM].value=350;
+        values.signal[N47_TORQUE_NM].updated=1000;
+        values.signal[N47_TORQUE_NM].valid=1;
+        assert(n47_telemetry_publish(&m,&values)==0);
+        assert(n47_telemetry_read(&m,1200,1500,&display)==0 && display.power_valid);
+        assert(n47_telemetry_read(&m,2500,1500,&display)==0 && !display.power_valid);
+        memset(&values,0,sizeof values);
+        assert(n47_telemetry_publish(&m,&values)==0);
+        assert(n47_telemetry_read(&m,2600,1500,&display)==0 && display.status[N47_RPM]==N47_MISSING);
+        n47_telemetry_destroy(&m);
     }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
