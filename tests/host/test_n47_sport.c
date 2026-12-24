@@ -1,4 +1,5 @@
 #include <assert.h>
+#include "../../examples/n47-sport/sport_gauge.h"
 #include "../../examples/n47-sport/sport_view.c"
 static int contains(lv_obj_t *obj,const char *s)
 {
@@ -18,6 +19,13 @@ int main(void)
     CicFwN47Values values;
     lv_obj_t *previous;
     unsigned i,j;
+    assert(n47_gauge_angle(0,200)==1500);
+    assert(n47_gauge_angle(100,200)==2700);
+    assert(n47_gauge_angle(200,200)==3900);
+    assert(n47_gauge_angle(201,200)==3900);
+    assert(n47_gauge_angle(-1,200)==1500);
+    assert(n47_gauge_angle(1,0)==-1);
+    assert(n47_gauge_angle(200,400)==2700);
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
     lv_disp_drv_init(&driver);
