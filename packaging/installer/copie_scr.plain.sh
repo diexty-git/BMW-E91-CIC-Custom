@@ -101,6 +101,20 @@ export_logs() {
  done
  return "$LOG_RESULT"
 }
+# Read-only inspection: no helper, splash, remount or reboot.
+if [ -f "$PAY/check_only" ]; then
+ echo "CHECK_ONLY"
+ uname -a
+ df -k "$EFS" "$DIR" 2>&1
+ mount
+ ls -ld "$EFS" "$PLUG" "$TARGET" /mnt/hbdebug
+ for R in $SLOTS; do
+  [ -d "$PLUG/$R" ] && ls -ld "$PLUG/$R"
+ done
+ echo "CHECK_COMPLETE (not a compatibility certification)"
+ flush
+ exit 0
+fi
 if [ -f "$PAY/logs_only" ]; then
  export_logs
  RESULT=$?
