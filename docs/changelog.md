@@ -226,3 +226,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Add worker-only bounded recovery helper launch and wait supervision; preserve unresolved PID. Not yet wired to menu or packaged for QNX.
 
 - Integrate worker renderer session and recovery helper with sticky failure blocking and retained child ownership. Host integration test uses real forked mock children. Menu remains disabled.
+
+- Add one-shot native control worker with trylock cancellation and queued fullscreen leave; caller must join off HMI and retain host lease. Menu remains disabled.
