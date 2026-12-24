@@ -1,6 +1,7 @@
 /* Experimental renderer-only view. No transport, plugin registration,
  * display ownership or runtime integration. All calls on LVGL thread. */
 #include "cicfw/ui.h"
+#include "sport_style.h"
 #include "cicfw/n47_display.h"
 #include <stdio.h>
 #include <string.h>
@@ -12,7 +13,6 @@ typedef struct {
 
 int n47_sport_create(N47SportView *v,int width,int height)
 {
-    lv_obj_t *content;
     if(!v || width!=1280 || height!=480) return -1;
     memset(v,0,sizeof *v);
     v->ui=cicfw_ui_create(width,height,"Sport Displays");
@@ -26,14 +26,7 @@ int n47_sport_create(N47SportView *v,int width,int height)
         memset(v,0,sizeof *v);
         return -1;
     }
-    content=cicfw_ui_content(v->ui);
-    lv_obj_set_pos(content,12,65);
-    lv_obj_set_size(content,width-24,370);
-    lv_obj_set_layout(content,LV_LAYOUT_NONE);
-    lv_obj_set_pos(v->power,8,8);
-    lv_obj_set_pos(v->torque, 340,8);
-    lv_obj_set_pos(v->rpm,width-310,8);
-    lv_obj_set_pos(v->boost,width-310,150);
+    n47_sport_layout(v->ui,v->power,v->torque,v->rpm,v->boost,width);
     return 0;
 }
 void n47_sport_update(N47SportView *v,const CicFwN47Display *d)
