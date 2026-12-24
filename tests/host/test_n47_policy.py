@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 class N47PolicyTests(unittest.TestCase):
     def test_moip_adapter(self):
         source = r'''
-#include "cicfw/n47_moip.h"
+#include "../../examples/n47-sport/sport_moip_job.h"
 static unsigned opened, sent, closed, mode;
 cicfw_u32 cicfw_clock_ms(void) { return 100u; }
 int cicfw_moip_open_as(CicFwMoip *m,unsigned port,unsigned tester,cicfw_u32 d) {
@@ -38,6 +38,20 @@ int main(void) {
         if(identity.size!=(mode?0u:3u) || (!mode && identity.bytes[2]!=0x41)) return 7;
         if(opened!=1 || sent!=(mode==1?0u:1u) || closed!=(mode==1?0u:1u)) return 2;
     }
+    {
+        N47DiagJob job;
+        unsigned state;
+        mode=0; opened=sent=closed=0;
+        if(n47_sport_moip_start(&job)) return 8;
+        if(n47_diag_exclusive_join(&job,&state,&identity)) return 9;
+        if(state!=N47_DONE || identity.size!=3 || opened!=1 || sent!=1 || closed!=1) return 10;
+        mode=1;
+        if(n47_sport_moip_start(&job)) return 11;
+        n47_diag_job_cancel(&job);
+        (void)n47_diag_job_finished(&job);
+        if(n47_diag_exclusive_join(&job,&state,&identity)) return 12;
+        if(state!=N47_FAILED && state!=N47_CANCELLED) return 13;
+    }
     memset(&c,0,sizeof c); mode=0; sent=0;
     if(n47_moip_send(&c,0x12,0xf7,bad,2,3100)!=-1 || sent) return 3;
     if(n47_moip_send(&c,0x40,0xf7,good,2,3100)!=-1 || sent) return 4;
@@ -51,7 +65,7 @@ int main(void) {
             exe = pathlib.Path(tmp) / "adapter"
             src.write_text(source)
             subprocess.run(["gcc", "-std=c89", "-O2", "-Wall", "-Werror",
-                            "-I", str(ROOT / "include"), str(src), "-o", str(exe)], check=True)
+                            "-I", str(ROOT / "include"), "-I", str(ROOT / "tests" / "host"), "-pthread", str(src), "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
 
     def test_identity_only(self):
