@@ -2,6 +2,10 @@
 
 ## Unreleased — installer safety
 
+- Add USB `CFW/check_only` inspection mode.
+- Validate package identifiers and retain previous application versions.
+- Attempt bootstrap restoration on detected write failures; reject partial baselines.
+
 - Abort flash writes when free space cannot be determined.
 - Stop flash replacement on permission or verification errors; report read-only remount failures.
 - Reject permission errors in shared file installation.
