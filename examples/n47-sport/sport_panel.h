@@ -3,7 +3,8 @@
 #include "sport_dial.h"
 #include "sport_style.h"
 #include <string.h>
-typedef struct { lv_obj_t *root; N47SportDial power,torque; } N47SportPanel;
+#include <stdio.h>
+typedef struct { lv_obj_t *root,*power_text,*torque_text,*metrics[6]; N47SportDial power,torque; } N47SportPanel;
 /* Caller must keep panel at a stable address until destroy. LVGL thread only. */
 static int n47_panel_theme(N47SportPanel *p,unsigned theme)
 {
@@ -22,6 +23,8 @@ static void n47_panel_destroy(N47SportPanel *p)
 static int n47_panel_create(N47SportPanel *p,lv_obj_t *parent,unsigned theme)
 {
     lv_obj_t *label;
+    unsigned i;
+    static const char *names[]={"Boost","Rail","Oil","Coolant","Intake air","Engine speed"};
     if(!p || !parent || theme>=N47_THEME_COUNT) return -1;
     memset(p,0,sizeof *p);
     p->root=lv_obj_create(parent);
@@ -45,11 +48,25 @@ static int n47_panel_create(N47SportPanel *p,lv_obj_t *parent,unsigned theme)
     label=lv_label_create(p->root);
     lv_label_set_text(label,"Power (PS)");
     lv_obj_set_style_text_color(label,lv_color_hex(0xffffff),0);
-    lv_obj_align(label,LV_ALIGN_BOTTOM_LEFT,270,-20);
+    lv_obj_align(label,LV_ALIGN_BOTTOM_LEFT,270,-72);
     label=lv_label_create(p->root);
     lv_label_set_text(label,"Torque (Nm)");
     lv_obj_set_style_text_color(label,lv_color_hex(0xffffff),0);
-    lv_obj_align(label,LV_ALIGN_BOTTOM_LEFT,910,-20);
+    lv_obj_align(label,LV_ALIGN_BOTTOM_LEFT,910,-72);
+    p->power_text=lv_label_create(p->root);
+    p->torque_text=lv_label_create(p->root);
+    lv_label_set_text(p->power_text,"-- PS");
+    lv_label_set_text(p->torque_text,"-- Nm");
+    lv_obj_set_style_text_color(p->power_text,lv_color_hex(0xffffff),0);
+    lv_obj_set_style_text_color(p->torque_text,lv_color_hex(0xffffff),0);
+    lv_obj_set_pos(p->power_text,290,245);
+    lv_obj_set_pos(p->torque_text,930,245);
+    for(i=0;i<6;i++) {
+        p->metrics[i]=lv_label_create(p->root);
+        lv_label_set_text_fmt(p->metrics[i],"%s: --",names[i]);
+        lv_obj_set_style_text_color(p->metrics[i],lv_color_hex(0xffffff),0);
+        lv_obj_set_pos(p->metrics[i],20+i*210,450);
+    }
     return n47_panel_theme(p,theme);
 }
 static void n47_panel_update(N47SportPanel *p,int power,int power_valid,int torque,int torque_valid)
@@ -57,5 +74,9 @@ static void n47_panel_update(N47SportPanel *p,int power,int power_valid,int torq
     if(!p || !p->root) return;
     n47_dial_update(&p->power,power,power_valid);
     n47_dial_update(&p->torque,torque,torque_valid);
+    if(power_valid) lv_label_set_text_fmt(p->power_text,"%d PS",power);
+    else lv_label_set_text(p->power_text,"-- PS");
+    if(torque_valid) lv_label_set_text_fmt(p->torque_text,"%d Nm",torque);
+    else lv_label_set_text(p->torque_text,"-- Nm");
 }
 #endif

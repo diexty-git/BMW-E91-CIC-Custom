@@ -93,10 +93,14 @@ int main(void)
         assert(n47_panel_create(&panel,previous,0)==0);
         n47_panel_update(&panel,42,1,119,1);
         assert(panel.power.value==42 && panel.torque.value==119);
+        assert(!strcmp(lv_label_get_text(panel.power_text),"42 PS"));
+        assert(!strcmp(lv_label_get_text(panel.torque_text),"119 Nm"));
+        assert(!strcmp(lv_label_get_text(panel.metrics[1]),"Rail: --"));
         for(i=0;i<N47_THEME_COUNT;i++) assert(n47_panel_theme(&panel,i)==0);
         assert(n47_panel_theme(&panel,N47_THEME_COUNT)==-1);
         n47_panel_update(&panel,0,0,0,0);
         assert(!panel.power.valid && !panel.torque.valid);
+        assert(!strcmp(lv_label_get_text(panel.power_text),"-- PS"));
         n47_panel_destroy(&panel);
         assert(!panel.root);
     }
