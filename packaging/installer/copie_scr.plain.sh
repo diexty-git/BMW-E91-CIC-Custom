@@ -150,6 +150,7 @@ CHANGED=0
 
 # inst SRC DST MODE: copia solo si difiere, verifica y renombra
 . "$PAY/slots.sh" || exit 81
+slots_preflight || { echo "FOREIGN_SLOT_NO_INSTALL"; exit 88; }
 
 # backup: copia la carpeta CFW actual de la flash al USB (CFWBACKUP/<n>/) una vez
 # por estado: si la última copia es idéntica no repite.
@@ -197,12 +198,12 @@ if [ -f "$PAY/uninstall" ]; then
   backup || { echo BACKUP_FAILED_NO_CHANGE; flush; exit 84; }
   rw || { echo REMOUNT_RW_FAIL_NO_CHANGE; flush; exit 85; }
   rm -f "$TARGET"/CFW.* "$TARGET"/.CFW.*.new && "$V" rmdir "$TARGET" && echo "FLASH_REMOVED" || echo "FLASH_REMOVE_FAILED"
-  ro
+  ro || { echo REMOUNT_RO_FAILED; exit 86; }
   CHANGED=1
  fi
  for R in $SLOTS; do
   [ -d "$PLUG/$R" ] || continue
-  rw || { echo REMOUNT_RW_FAIL; break; }
+  rw || { echo REMOUNT_RW_FAIL; exit 85; }
   rm -f "$PLUG/$R"/* && "$V" rmdir "$PLUG/$R" && echo "SLOT_REMOVED $R" || echo "SLOT_REMOVE_FAILED $R"
   ro
   CHANGED=1
