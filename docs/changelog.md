@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — installer safety
+
+- Abort flash writes when free space cannot be determined.
+- Stop flash replacement on permission or verification errors; report read-only remount failures.
+- Reject permission errors in shared file installation.
+
+
 The version text is `CF_VERSION_TEXT` in [runtime.c](../src/runtime/runtime.c). The minimum ABI a plugin asks for in
 `plugin.ini` (`min_framework`) is compared with `CF_FRAMEWORK_ABI`. Both are independent from the major ABIs of the
 [runtime](../include/cicfw/runtime.h) and the [module](../include/cicfw/module.h) contracts, which are still V1.
