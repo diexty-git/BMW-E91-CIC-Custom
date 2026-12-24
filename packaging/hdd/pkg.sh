@@ -52,6 +52,13 @@ case "$op" in
 install)
     src=$2 id=$3 ver=$4
     [ -n "$src" ] && [ -n "$id" ] && [ -n "$ver" ] || fail args
+    case "$id" in *[!a-z0-9-]*|""|-*) fail invalid-id;; esac
+    case "$ver" in *[!A-Za-z0-9._-]*|""|.|..|*.tmp|active) fail invalid-version;; esac
+    # Never remove the currently active version during a same-version reinstall.
+    if [ -f "$apps/$id/active" ]; then
+        read current < "$apps/$id/active"
+        [ "$current" != "$ver" ] || fail already-active
+    fi
     [ -f "$src/plugin.ini" ] || fail no-plugin.ini
     dir=$apps/$id
     [ -d "$apps" ] || mkdir "$apps" || fail mkdir
@@ -95,17 +102,14 @@ install)
     mv "$dir/$ver.tmp" "$dir/$ver" || fail rename
     echo "$ver" > "$dir/active.tmp" || fail active
     mv -f "$dir/active.tmp" "$dir/active" || fail active
-    # Old versions go only once the new one is active.
-    for d in "$dir"/*; do
-        n=${d##*/}
-        [ "$n" = active ] || [ "$n" = "$ver" ] || rm -rf "$d"
-    done
+    # Retain previous versions for recovery; do not prune during activation.
     rm -f "$root/autostart.fail"   # app nueva: el autoarranque vuelve a intentarse
     result="ok install $id $ver"
     ;;
 remove)
     id=$2
     [ -n "$id" ] || fail args
+    case "$id" in *[!a-z0-9-]*|""|-*) fail invalid-id;; esac
     [ -d "$apps/$id" ] || fail not-installed
     phase remove
     # Drop active first: the runtime stops listing the app at once.
