@@ -1,0 +1,21 @@
+name: Installer regression tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          sh -n packaging/installer/copie_scr.plain.sh
+          sh -n packaging/hdd/pkg.sh
+          sh -n packaging/hdd/slots.sh
+      - name: Installer regression tests
+        run: python3 -m unittest discover -s tests/host -p test_installer.py -v
