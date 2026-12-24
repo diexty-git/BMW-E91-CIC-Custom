@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add experimental nonblocking private socketpair datagram transport and host tests. Child supervision, descriptor inheritance and QNX support remain unverified; send failure requires independent child stop.
+
 - Add bounded single-owner N47 bridge queue, discard pending keys on visibility transitions and fail closed with terminal STOP on overflow. Transport synchronization remains separate.
 
 - Add experimental fixed-size N47 input bridge protocol for normalized key, visibility and stop messages, with strict decoding and host tests. No IPC transport or native module yet.

@@ -48,6 +48,10 @@ jobs:
         run: |
           gcc -std=c89 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_bridge.c -o out/test_n47_bridge
           out/test_n47_bridge
+      - name: Test private N47 IPC datagram transport
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_ipc.c -o out/test_n47_ipc
+          out/test_n47_ipc
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB
