@@ -61,6 +61,10 @@ jobs:
           gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_recovery.c -o out/test_n47_recovery
           out/test_n47_recovery
           gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude examples/n47-sport/recover.c -ldl -o out/n47-sport-recover
+      - name: Test N47 native event adapter
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_native_events.c -o out/test_n47_native_events
+          out/test_n47_native_events
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB
