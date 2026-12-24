@@ -1,6 +1,6 @@
 #ifndef N47_SPORT_DIAG_VIEW_H
 #define N47_SPORT_DIAG_VIEW_H
-#include "lvgl.h"
+#include "cicfw/ui.h"
 #include "cicfw/n47_report.h"
 #include "cicfw/n47_session.h"
 typedef struct { lv_obj_t *root,*status,*report; } N47DiagView;
