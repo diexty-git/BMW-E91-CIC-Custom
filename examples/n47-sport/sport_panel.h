@@ -5,12 +5,13 @@
 #include "cicfw/n47_display.h"
 #include <string.h>
 #include <stdio.h>
-typedef struct { lv_obj_t *root,*power_text,*torque_text,*metrics[6]; N47SportDial power,torque; } N47SportPanel;
+typedef struct { lv_obj_t *root,*power_text,*torque_text,*metrics[6],*rpm_bar,*rpm_text; unsigned page; N47SportDial power,torque; } N47SportPanel;
 /* Caller must keep panel at a stable address until destroy. LVGL thread only. */
 static int n47_panel_theme(N47SportPanel *p,unsigned theme)
 {
     if(!p || !p->root || theme>=N47_THEME_COUNT) return -1;
     lv_obj_set_style_bg_color(p->root,lv_color_hex(n47_palettes[theme].background),0);
+    lv_obj_set_style_bg_color(p->rpm_bar,lv_color_hex(n47_palettes[theme].accent),LV_PART_INDICATOR);
     n47_dial_color(&p->power,n47_palettes[theme].accent);
     n47_dial_color(&p->torque,n47_palettes[theme].accent);
     return 0;
@@ -68,6 +69,16 @@ static int n47_panel_create(N47SportPanel *p,lv_obj_t *parent,unsigned theme)
         lv_obj_set_style_text_color(p->metrics[i],lv_color_hex(0xffffff),0);
         lv_obj_set_pos(p->metrics[i],20+i*210,450);
     }
+    p->rpm_bar=lv_bar_create(p->root);
+    lv_obj_set_pos(p->rpm_bar,140,48);
+    lv_obj_set_size(p->rpm_bar,1000,24);
+    lv_bar_set_range(p->rpm_bar,0,5000);
+    p->rpm_text=lv_label_create(p->root);
+    lv_obj_set_pos(p->rpm_text,140,78);
+    lv_obj_set_style_text_color(p->rpm_text,lv_color_hex(0xffffff),0);
+    lv_label_set_text(p->rpm_text,"RPM: --");
+    lv_obj_add_flag(p->rpm_bar,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(p->rpm_text,LV_OBJ_FLAG_HIDDEN);
     return n47_panel_theme(p,theme);
 }
 static void n47_panel_update(N47SportPanel *p,int power,int power_valid,int torque,int torque_valid)
@@ -90,6 +101,27 @@ static void n47_panel_metric(lv_obj_t *label,const char *name,const char *unit,
         snprintf(text,sizeof text,"%s: %.*f %s",name,decimals,value,unit);
     if(strcmp(lv_label_get_text(label),text)) lv_label_set_text(label,text);
 }
+static int n47_panel_page(N47SportPanel *p,unsigned page)
+{
+    unsigned i;
+    if(!p || !p->root || page>1) return -1;
+    p->page=page;
+    lv_obj_set_size(p->power.meter,page?260:360,page?260:360);
+    lv_obj_set_size(p->torque.meter,page?260:360,page?260:360);
+    lv_obj_set_pos(p->power.meter,page?30:140,page?115:45);
+    lv_obj_set_pos(p->torque.meter,page?990:780,page?115:45);
+    lv_obj_set_pos(p->power_text,page?130:290,page?245:245);
+    lv_obj_set_pos(p->torque_text,page?1090:930,245);
+    for(i=0;i<6;i++) lv_obj_set_pos(p->metrics[i],page?330+(i%3)*210:20+i*210,page?170+(i/3)*100:450);
+    if(page) {
+        lv_obj_clear_flag(p->rpm_bar,LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(p->rpm_text,LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(p->rpm_bar,LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(p->rpm_text,LV_OBJ_FLAG_HIDDEN);
+    }
+    return 0;
+}
 static void n47_panel_snapshot(N47SportPanel *p,const CicFwN47Display *d)
 {
     int pv,tv;
@@ -103,6 +135,12 @@ static void n47_panel_snapshot(N47SportPanel *p,const CicFwN47Display *d)
     n47_panel_metric(p->metrics[2],"Oil","C",d->value[N47_OIL_C],d->status[N47_OIL_C]==N47_VALID,-50,180,0);
     n47_panel_metric(p->metrics[3],"Coolant","C",d->value[N47_COOLANT_C],d->status[N47_COOLANT_C]==N47_VALID,-50,150,0);
     n47_panel_metric(p->metrics[4],"Intake air","C",d->value[N47_INTAKE_C],d->status[N47_INTAKE_C]==N47_VALID,-50,150,0);
+    {
+        double rpm=d->value[N47_RPM];
+        int valid=d->status[N47_RPM]==N47_VALID && rpm>=0 && rpm<=6500;
+        lv_bar_set_value(p->rpm_bar,valid?(int)rpm:0,LV_ANIM_OFF);
+        n47_panel_metric(p->rpm_text,"RPM","rpm",rpm,valid,0,6500,0);
+    }
     n47_panel_metric(p->metrics[5],"Engine speed","rpm",d->value[N47_RPM],d->status[N47_RPM]==N47_VALID,0,6500,0);
 }
 #endif

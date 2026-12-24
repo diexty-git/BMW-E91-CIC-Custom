@@ -110,9 +110,16 @@ int main(void)
         assert(!strcmp(lv_label_get_text(panel.metrics[3]),"Coolant: 88 C"));
         assert(!strcmp(lv_label_get_text(panel.metrics[5]),"Engine speed: 2600 rpm"));
         assert(!strcmp(lv_label_get_text(panel.metrics[1]),"Rail: --"));
+        assert(n47_panel_page(&panel,1)==0);
+        assert(!lv_obj_has_flag(panel.rpm_bar,LV_OBJ_FLAG_HIDDEN));
+        assert(lv_bar_get_value(panel.rpm_bar)==2600);
+        assert(n47_panel_page(&panel,2)==-1);
+        assert(n47_panel_page(&panel,0)==0);
+        assert(lv_obj_has_flag(panel.rpm_bar,LV_OBJ_FLAG_HIDDEN));
         d.status[N47_RPM]=N47_STALE;
         n47_panel_snapshot(&panel,&d);
         assert(!strcmp(lv_label_get_text(panel.metrics[5]),"Engine speed: --"));
+        assert(lv_bar_get_value(panel.rpm_bar)==0);
         n47_panel_destroy(&panel);
         assert(!panel.root);
     }
