@@ -218,3 +218,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Add single-worker native launch/supervision session to avoid thread creation after child spawn. Host test covers cancellation before and after launch. Menu remains disabled pending lifecycle integration.
 
 - Add bounded worker-only emergency child cleanup on native session supervision errors; verify forced termination and reaping on host. Graphics recovery and HMI integration remain pending.
+
+- Add conservative graphics recovery eligibility gate for positively reaped abnormal renderer exits. Unknown termination and normal exits do not trigger recovery; helper invocation remains pending.
