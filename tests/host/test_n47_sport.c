@@ -1,0 +1,56 @@
+#include <assert.h>
+#include "../../examples/n47-sport/sport_view.c"
+static int contains(lv_obj_t *obj,const char *s)
+{
+    unsigned i;
+    if(lv_obj_check_type(obj,&lv_label_class) && strstr(lv_label_get_text(obj),s)) return 1;
+    for(i=0;i<lv_obj_get_child_cnt(obj);i++)
+        if(contains(lv_obj_get_child(obj,i),s)) return 1;
+    return 0;
+}
+int main(void)
+{
+    static lv_color_t pixels[1280*8];
+    lv_disp_draw_buf_t draw;
+    lv_disp_drv_t driver;
+    N47SportView v;
+    CicFwN47Display d;
+    CicFwN47Values values;
+    lv_obj_t *previous;
+    unsigned i;
+    lv_init();
+    lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
+    lv_disp_drv_init(&driver);
+    driver.hor_res=1280; driver.ver_res=480; driver.draw_buf=&draw;
+    assert(lv_disp_drv_register(&driver));
+    previous=lv_scr_act();
+    assert(n47_sport_create(&v,800,480)==-1);
+    for(i=0;i<10;i++) {
+        assert(n47_sport_create(&v,1280,480)==0);
+        memset(&values,0,sizeof values);
+        cicfw_n47_values_invalidate(&values);
+        values.signal[N47_RPM].valid=values.signal[N47_TORQUE_NM].valid=1;
+        values.signal[N47_RPM].value=3000;
+        values.signal[N47_TORQUE_NM].value=350;
+        cicfw_n47_display_capture(&values,0,1000,&d);
+        n47_sport_update(&v,&d);
+        assert(contains(v.power,"150"));
+        assert(contains(v.torque,"350"));
+        assert(contains(v.rpm,"3000"));
+        assert(contains(v.boost,"Unavailable"));
+        lv_scr_load(cicfw_ui_screen(v.ui));
+        lv_obj_update_layout(cicfw_ui_screen(v.ui));
+        assert(lv_obj_get_x(v.power)+lv_obj_get_width(v.power)<=lv_obj_get_x(v.torque));
+        assert(lv_obj_get_x(v.torque)+lv_obj_get_width(v.torque)<=lv_obj_get_x(v.rpm));
+        assert(lv_obj_get_y(v.rpm)+lv_obj_get_height(v.rpm)<=lv_obj_get_y(v.boost));
+        assert(lv_obj_get_x(v.boost)+lv_obj_get_width(v.boost)<=lv_obj_get_width(cicfw_ui_content(v.ui)));
+        cicfw_n47_display_capture(&values,1000,1000,&d);
+        n47_sport_update(&v,&d);
+        assert(contains(v.power,"Unavailable"));
+        assert(contains(v.rpm,"Unavailable"));
+        n47_sport_destroy(&v);
+        assert(!v.ui && lv_scr_act()==previous);
+    }
+    puts("N47 Sport Displays lifecycle OK");
+    return 0;
+}
