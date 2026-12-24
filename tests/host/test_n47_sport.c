@@ -11,6 +11,7 @@
 #include "../../examples/n47-sport/sport_settings_view.h"
 #include "../../examples/n47-sport/sport_settings_keys.h"
 #include "../../examples/n47-sport/sport_app.h"
+#include "../../examples/n47-sport/sport_save_queue.h"
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -96,6 +97,24 @@ int main(void)
         for(i=0;i<20;i++) assert(n47_settings_adjust(&settings,1)==0);
         assert(n47_settings_finish(&settings,&cfg,1)==0 && cfg.torque==1000);
         assert(n47_settings_adjust(&settings,1)==-1);
+    }
+    {
+        N47SaveQueue q;
+        N47SportConfig cfg={0,0,200,400},loaded;
+        char dir[]="/tmp/n47-queue-XXXXXX",path[256];
+        assert(mkdtemp(dir));
+        assert(n47_save_queue_init(&q)==0);
+        assert(n47_save_queue_drain(&q,dir)==0);
+        assert(n47_save_queue_submit(&q,&cfg)==0);
+        cfg.theme=1;
+        assert(n47_save_queue_submit(&q,&cfg)==0);
+        assert(n47_save_queue_drain(&q,"relative")==-1);
+        assert(n47_save_queue_drain(&q,dir)==1);
+        assert(n47_storage_load(dir,&loaded)==0 && loaded.theme==1);
+        assert(n47_save_queue_drain(&q,dir)==0);
+        n47_save_queue_destroy(&q);
+        snprintf(path,sizeof path,"%s/sport_config.ini",dir);
+        assert(unlink(path)==0 && rmdir(dir)==0);
     }
     lv_init();
     lv_disp_draw_buf_init(&draw,pixels,0,1280*8);
