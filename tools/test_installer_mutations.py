@@ -13,6 +13,10 @@ CASES = [
      "test_runtime_rollback_on_remount_failure"),
     ("unknown flash space", '[ -n "$FREE" ] || { echo EFS_FREE_UNKNOWN; exit 87; }',
      ': # deliberately bypass free-space guard', "test_unknown_flash_capacity"),
+    ("flash snapshot rollback", 'SRC="$FLASH_BACKUP/CFW.$S"',
+     'SRC="$FLASH_BACKUP/missing/CFW.$S"', "test_flash_write_failure_restores_verified_snapshot"),
+    ("payload digest guard", '[ "$ACTUAL" = "$EXPECTED" ] || { echo "HASH_MISMATCH $F"; exit 81; }',
+     ': # deliberately bypass digest comparison', "test_corrupted_payload_rejected"),
 ]
 
 def run(test):
