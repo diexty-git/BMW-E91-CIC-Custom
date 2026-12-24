@@ -26,7 +26,36 @@ efs_free() {
  echo "EFS_FREE_KB ${FREE:-?}"
 }
 
+# Only modify slots with a recognizable CFW manifest and known filenames.
+# Empty directories are harmless; ambiguous legacy slots require manual review.
+slot_safe() {
+ [ -d "$1" ] || return 0
+ for F in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+  [ -e "$F" ] || [ -L "$F" ] || continue
+  [ -f "$F" ] && [ ! -L "$F" ] || return 1
+  case "${F##*/}" in
+   "$2.manifest"|"$2.xml"|"$2.so") ;;
+   *) return 1;;
+  esac
+  [ -f "$1/$2.manifest" ] || return 1
+  grep -F 'Plugins/CFW/CFW.so' "$1/$2.manifest" >/dev/null 2>&1 || return 1
+ done
+ return 0
+}
+slots_preflight() {
+ for BASE in "$PLUG" "$HBUSER"/*/ro/Plugins; do
+  [ -d "$BASE" ] || continue
+  for SLOT in $SLOTS; do
+   slot_safe "$BASE/$SLOT" "$SLOT" || {
+    echo "SLOT_OWNERSHIP_UNKNOWN $BASE/$SLOT"; return 1;
+   }
+  done
+ done
+ return 0
+}
+
 sync_slots() {
+slots_preflight || return 1
 WANT="$DIR/.slots"  # /tmp has no directories on the CIC (mkdir: Function not implemented)
 rm -rf "$WANT"; mkdir "$WANT" || { echo NO_TMP_SLOTS; return 1; }
 : > "$WANT/routes.ini" || return 1
