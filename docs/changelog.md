@@ -240,3 +240,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Extend the N47 QNX build-only recipe to compile and validate the separate recovery executable. Native menu remains disabled: runtime down() clears self immediately and cf_mod_open() rewrites the host descriptor, so asynchronous host leases must be retired before reopening.
 
 - Add explicit nonblocking revocation of worker fullscreen-leave callback, serialized with callback invocation. Contention requires deferred shutdown; runtime integration remains pending.
+
+- Add opt-in native host restart gate: a module may prohibit slot reopening after shutdown or failed init, preserving the old host descriptor for worker cleanup. Existing modules retain existing behavior. This is not callback revocation or deferred shutdown; native Sport menu remains disabled.

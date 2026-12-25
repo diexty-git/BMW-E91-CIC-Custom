@@ -4,6 +4,7 @@
 
 typedef struct CfMod {
     int used;                    /* hueco ocupado (id cargado al menos una vez) */
+    int restart_after_shutdown;
     int live;                    /* init OK y sin shutdown */
     char id[CF_ID_MAX];
     char dir[CF_PATH_MAX];
@@ -50,6 +51,11 @@ void cf_mod_set_capabilities(uint32_t capabilities)
 static int slot_of(void *ctx)
 {
     return (int)((CfMod *)ctx - g_mod);
+}
+
+static void h_require_restart(void *ctx)
+{
+    ((CfMod *)ctx)->restart_after_shutdown = 1;
 }
 
 static void h_refresh(void *ctx)
@@ -161,6 +167,8 @@ int cf_mod_open(const char *id, const char *dir, const char *lib)
     int s = cf_mod_find(id), i;
     if (s >= 0 && g_mod[s].live)
         return s;
+    if (s >= 0 && g_mod[s].restart_after_shutdown)
+        return CF_MOD_ERR_RESTART;
     if (s < 0) {
         for (i = 0; i < CF_MOD_MAX && s < 0; ++i)
             if (!g_mod[i].used)
@@ -217,6 +225,7 @@ int cf_mod_open(const char *id, const char *dir, const char *lib)
     d->host.data_dir = d->data_dir;
     d->host.spawn_logged = g_env.spawn_logged ? h_spawn_logged : 0;
     d->host.spawn_logged_ipc = g_env.spawn_logged_ipc ? h_spawn_logged_ipc : 0;
+    d->host.require_restart_after_shutdown = h_require_restart;
     d->self = 0;
     d->nrows = 0;
     if (d->m->init(&d->host, &d->self) != 0)

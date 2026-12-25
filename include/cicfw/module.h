@@ -169,6 +169,10 @@ typedef struct CicFwHostV1 {
     /* Optional worker-only launch: map caller-owned IPC fd to child fd 3.
      * Check struct_size and pointer. Caller closes source after return. */
     int (*spawn_logged_ipc)(void *ctx, const char *path, char *const argv[], int ipc_fd);
+    /* HMI-only, during init: permanently prohibit reopening this slot after
+     * shutdown until HmiMain restarts. For modules retaining worker leases.
+     * Does not revoke callbacks; module must still honor shutdown contract. */
+    void (*require_restart_after_shutdown)(void *ctx);
 } CicFwHostV1;
 
 /*
