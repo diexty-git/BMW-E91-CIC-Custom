@@ -38,13 +38,13 @@ static int32_t probe_event(void *self, uint32_t kind, uint32_t id, const void *p
     }
     return cicfw_module_query()->event(self, kind, id, parcel);
 }
-static int g_probe, g_requests;
+static int g_probe, g_requests, g_restart_gate;
 static int g_startups;
 
 static CicFwDataModuleV1 extended;
 #define g_probe_module extended.base
 static int probe_init(const CicFwHostV1 *host,void **self)
-{ g_host=host; return cicfw_module_query()->init(host,self); }
+{ g_host=host; if(g_restart_gate)host->require_restart_after_shutdown(host->ctx); return cicfw_module_query()->init(host,self); }
 
 static CicFwModuleV1 g_bad;
 
@@ -307,6 +307,15 @@ int main(void)
     cf_mod_set_capabilities(0u);
     CHECK(g_startups==1 && g_host->capabilities==0u);
     cf_mod_shutdown_all();
+    /* Opt-in worker lease: live reopen works, shutdown prevents host rewrite. */
+    g_restart_gate=1;
+    s=cf_mod_open("lease-probe","/apps/lease-probe/1","probe.so");
+    CHECK(s>=0);
+    CHECK(cf_mod_open("lease-probe","/apps/lease-probe/1","probe.so")==s);
+    cf_mod_shutdown("lease-probe");
+    CHECK(cf_mod_open("lease-probe","/apps/lease-probe/1","probe.so")==CF_MOD_ERR_RESTART);
+    CHECK(cf_mod_open("lease-probe","/apps/lease-probe/2","probe.so")==CF_MOD_ERR_RESTART);
+    CHECK(strcmp(g_host->dir,"/apps/lease-probe/1")==0);
     if (fails)
         return 1;
     printf("test_modules OK\n");
