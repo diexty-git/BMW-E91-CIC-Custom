@@ -62,3 +62,5 @@ requires the matching installed CFW graphics and shared LVGL libraries.
 It is a 15-second renderer smoke test, with no ECU access or physical input.
 Do not install or run it on a vehicle until target build and bench recovery
 checks have passed. Linux CI artifacts are not CIC binaries.
+
+The N47 build-only recipe also produces `out/n47-sport-sh4/n47-sport-recover`, checks its SH executable ABI and dependencies, and records its SHA-256. No installation or vehicle validation is implied.
