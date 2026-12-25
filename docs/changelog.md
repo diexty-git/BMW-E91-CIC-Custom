@@ -250,3 +250,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Make native cancellation independent of inherited pipe writers by sending a nonblocking byte and latching cancellation in the worker. Native menu remains disabled.
 
 - Synchronize native cancellation regression with a real forked child readiness signal, ensuring cancellation occurs after child launch with inherited pipe descriptors.
+
+- Bound retries of interrupted native cancellation writes to four attempts, retaining the writer on failure so the owner can retry without losing the cancellation channel.

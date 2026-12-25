@@ -48,8 +48,8 @@ static int n47_control_start(N47NativeControl *c,const CicFwHostV1 *h)
 static int n47_control_cancel(N47NativeControl *c)
 {
     if(c->cancel_fd[1]>=0){
-        int fd=c->cancel_fd[1];unsigned char b=1;ssize_t r;
-        r=write(fd,&b,1);
+        int fd=c->cancel_fd[1];unsigned char b=1;ssize_t r;int i;
+        for(i=0;i<4;i++){r=write(fd,&b,1);if(r>=0 || errno!=EINTR)break;}
         if(r<0 && errno!=EAGAIN && errno!=EWOULDBLOCK)return -1;
         c->cancel_fd[1]=-1;return close(fd);
     }
