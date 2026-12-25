@@ -949,8 +949,9 @@ static void mod_log(const char *a, const char *b)
  * Consumer runs via the same framework Runnable mechanism as menu polling. */
 static void requests_poll(void)
 {
-    unsigned mask=cf_requests_take();
+    unsigned mask;
     rt_lock();
+    mask=cf_requests_take();
     if (cf_requests_active()) cf_mod_poll_stopping();
     if (mask) {
         if (g_full>=0 && (mask&(1u<<(unsigned)g_full))) mod_leave(g_full);
@@ -1000,6 +1001,7 @@ static CicFwStatus rt_attach(void *context, void *native_app)
         env.native_app = native_app;
         env.gfx_library = CICFW_GFX_LIBRARY;
         env.startup = autostart;
+        env.clear_pending_leave=cf_request_clear_leave;
         cf_requests_start();
         if (cf_hmi_post(requests_poll,100u)==0)
             env.request_leave_fullscreen=cf_request_leave;

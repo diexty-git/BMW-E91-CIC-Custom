@@ -32,6 +32,7 @@ typedef struct CfModEnv {
     uint32_t capabilities;
     const char *gfx_library;
     void (*request_leave_fullscreen)(int slot);
+    void (*clear_pending_leave)(int slot);
     /* Once, after bootstrap supplies capabilities (including zero). */
     void (*startup)(void);
     int (*spawn_logged)(const char *id, const char *path, char *const argv[]);

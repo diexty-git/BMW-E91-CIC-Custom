@@ -13,6 +13,13 @@ void cf_request_leave(int slot)
     if (live && slot>=0 && slot<8) leaves|=1u<<(unsigned)slot;
     pthread_mutex_unlock(&mx);
 }
+void cf_request_clear_leave(int slot)
+{
+    if (slot<0 || slot>=8) return;
+    pthread_mutex_lock(&mx);
+    leaves &= ~(1u<<(unsigned)slot);
+    pthread_mutex_unlock(&mx);
+}
 unsigned cf_requests_take(void)
 {
     unsigned mask;

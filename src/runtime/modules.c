@@ -147,6 +147,11 @@ static int h_parcel(void *ctx, const void *parcel, unsigned char *buf, unsigned 
     return g_env.parcel_bytes ? g_env.parcel_bytes(parcel, buf, cap) : -1;
 }
 
+static void h_clear_leave(void *ctx)
+{
+    g_env.clear_pending_leave(slot_of(ctx));
+}
+
 static void h_request_leave(void *ctx)
 {
     if (g_env.request_leave_fullscreen)
@@ -233,6 +238,7 @@ int cf_mod_open(const char *id, const char *dir, const char *lib)
     d->host.spawn_logged = g_env.spawn_logged ? h_spawn_logged : 0;
     d->host.spawn_logged_ipc = g_env.spawn_logged_ipc ? h_spawn_logged_ipc : 0;
     d->host.require_restart_after_shutdown = h_require_restart;
+    d->host.clear_pending_leave = g_env.clear_pending_leave ? h_clear_leave : 0;
     d->host.set_shutdown_poll = h_set_shutdown_poll;
     d->poll_stop = 0;
     d->self = 0;

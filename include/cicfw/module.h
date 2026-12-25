@@ -178,6 +178,9 @@ typedef struct CicFwHostV1 {
      * shutdown and package removal are safe. No further polls guaranteed
      * at process exit: signal cancellation on the first call. */
     void (*set_shutdown_poll)(void *ctx, int (*poll)(void *self));
+    /* Optional HMI-only hook. After joining the previous worker and
+     * before starting another, discard this slot's stale leave request. */
+    void (*clear_pending_leave)(void *ctx);
 } CicFwHostV1;
 
 /*

@@ -1,5 +1,4 @@
-/* Experimental menu descriptor only: deliberately no fullscreen or spawn.
- * Enable launch only after HMI-safe lifecycle and target validation. */
+/* Linux bench exercises the worker. Target builds remain menu-only. */
 #include <cicfw/module.h>
 #include <stddef.h>
 #include <string.h>
@@ -38,6 +37,10 @@ static int stop_(void *self)
 static int32_t event_(void *self,uint32_t kind,uint32_t id,const void *parcel)
 {
     (void)self;
+    if(started && kind==CICFW_MOD_EV_VISIBILITY && !id && !parcel){
+        stop_(self);
+        return 1;
+    }
     return started && !joining && n47_control_event(&control,kind,id,parcel)>0;
 }
 #else
@@ -49,7 +52,7 @@ static int init_(const CicFwHostV1 *h,void **self)
        h->struct_size<offsetof(CicFwHostV1,require_restart_after_shutdown)+sizeof h->require_restart_after_shutdown ||
        !h->spawn_logged_ipc || !h->set_message || !h->require_restart_after_shutdown)return -1;
 #if defined(N47_HOST_BENCH) && defined(__linux__)
-    if(started || h->struct_size<sizeof *h || !h->set_shutdown_poll || !n47_native_supported(h))return -1;
+    if(started || h->struct_size<sizeof *h || !h->clear_pending_leave || !h->set_shutdown_poll || !n47_native_supported(h))return -1;
     h->set_shutdown_poll(h->ctx,stop_);
 #endif
     h->require_restart_after_shutdown(h->ctx);
@@ -65,7 +68,18 @@ static int select_(void *self,int row)
 {
     const CicFwHostV1 *h=self;
 #if defined(N47_HOST_BENCH) && defined(__linux__)
-    if(h && row==0 && !started){
+    if(h && row==0){
+        if(started){
+            int status;
+            if(!joining && !n47_control_status(&control,&status))return CICFW_SEL_STAY;
+            status=stop_(self);
+            if(status!=1){
+                h->set_message(h->ctx,status<0?"Worker failed, restart required":"Worker stopping, retry");
+                return CICFW_SEL_STAY;
+            }
+            started=joining=joined=0;
+            h->clear_pending_leave(h->ctx);
+        }
         if(n47_control_start(&control,h))h->set_message(h->ctx,"Worker start failed");
         else {started=1;h->enter_fullscreen(h->ctx);}
     }

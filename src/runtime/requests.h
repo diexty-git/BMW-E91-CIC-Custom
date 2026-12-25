@@ -4,6 +4,7 @@
 void cf_requests_start(void);
 void cf_requests_stop(void);
 void cf_request_leave(int slot);
+void cf_request_clear_leave(int slot);
 unsigned cf_requests_take(void);
 int cf_requests_active(void);
 #endif

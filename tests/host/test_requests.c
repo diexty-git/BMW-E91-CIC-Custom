@@ -16,6 +16,12 @@ int main(void)
     assert(cf_requests_take()==0);
     cf_request_leave(-1); cf_request_leave(8);
     assert(cf_requests_take()==0);
+    cf_request_leave(2); cf_request_leave(7);
+    cf_request_clear_leave(-1); cf_request_clear_leave(8);
+    cf_request_clear_leave(2);
+    assert(cf_requests_take()==(1u<<7));
+    cf_request_leave(2);
+    assert(cf_requests_take()==(1u<<2));
     cf_requests_stop(); cf_request_leave(1);
     assert(cf_requests_take()==0 && !cf_requests_active());
     cf_requests_start(); assert(cf_requests_active());
