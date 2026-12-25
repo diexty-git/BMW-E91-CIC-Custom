@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """Build timed N47 renderer for QNX SH4. Never deploy or install."""
 from build import ROOT, Tool
+from check_n47_qnx import verify
 from build_ui import build
 from check_elf import Elf, EM_SH
 import struct
 import hashlib
 
 def main():
+    tool = Tool()
+    verify(tool)
     ui, sdk = build(False)
     lvgl = sdk / 'lib/sh4/libcicfw-lvgl8.so.1'
     out = ROOT / 'out/n47-sport-sh4'
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'n47-sport-smoke'
-    tool = Tool()
     tool.run('ntosh-gcc-3.3.5', [
         '-std=gnu99', '-Os', '-Wall', '-m4', '-ml', '-D_QNX_SOURCE',
         '-I' + str(sdk / 'include'), '-I' + str(ROOT / 'include'),
