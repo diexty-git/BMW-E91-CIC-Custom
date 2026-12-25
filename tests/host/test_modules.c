@@ -43,8 +43,24 @@ static int g_startups;
 
 static CicFwDataModuleV1 extended;
 #define g_probe_module extended.base
+static int stop_result, polls, shutdowns;
+static int poll_stop(void *self)
+{
+    (void)self;
+    ++polls;
+    return stop_result;
+}
+static void shutdown_probe(void *self)
+{
+    ++shutdowns;
+    if (cicfw_module_query()->shutdown) cicfw_module_query()->shutdown(self);
+}
 static int probe_init(const CicFwHostV1 *host,void **self)
-{ g_host=host; if(g_restart_gate)host->require_restart_after_shutdown(host->ctx); return cicfw_module_query()->init(host,self); }
+{ g_host=host; if(g_restart_gate) {
+    host->require_restart_after_shutdown(host->ctx);
+    host->set_shutdown_poll(host->ctx,poll_stop);
+    g_probe_module.shutdown=shutdown_probe;
+} return cicfw_module_query()->init(host,self); }
 
 static CicFwModuleV1 g_bad;
 
@@ -312,7 +328,17 @@ int main(void)
     s=cf_mod_open("lease-probe","/apps/lease-probe/1","probe.so");
     CHECK(s>=0);
     CHECK(cf_mod_open("lease-probe","/apps/lease-probe/1","probe.so")==s);
-    cf_mod_shutdown("lease-probe");
+    CHECK(!cf_mod_shutdown("lease-probe"));
+    CHECK(cf_mod_data_mask()==0);
+    CHECK(cf_mod_open("lease-probe","/apps/lease-probe/1","probe.so")==CF_MOD_ERR_RESTART);
+    stop_result=-1;
+    cf_mod_poll_stopping();
+    CHECK(polls==2 && shutdowns==0);
+    stop_result=1;
+    cf_mod_poll_stopping();
+    cf_mod_poll_stopping();
+    CHECK(cf_mod_shutdown("lease-probe"));
+    CHECK(polls==3 && shutdowns==1);
     CHECK(cf_mod_open("lease-probe","/apps/lease-probe/1","probe.so")==CF_MOD_ERR_RESTART);
     CHECK(cf_mod_open("lease-probe","/apps/lease-probe/2","probe.so")==CF_MOD_ERR_RESTART);
     CHECK(strcmp(g_host->dir,"/apps/lease-probe/1")==0);

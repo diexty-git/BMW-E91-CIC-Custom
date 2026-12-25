@@ -68,7 +68,9 @@ int32_t cf_mod_data(int foreground, uint32_t id, const void *parcel);
 int32_t cf_mod_event(int slot, uint32_t kind, uint32_t id, const void *parcel);
 
 /* Apaga el módulo id (borrado). Sigue mapeado; ya no recibe llamadas. */
-void cf_mod_shutdown(const char *id);
+/* Returns 1 when safe to remove, 0 while stopping. */
+void cf_mod_poll_stopping(void);
+int cf_mod_shutdown(const char *id);
 
 /* Apaga todos (shutdown del runtime). */
 void cf_mod_shutdown_all(void);

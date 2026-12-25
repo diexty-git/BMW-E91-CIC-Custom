@@ -674,7 +674,12 @@ static void run_cmd(CfCmd c)
             }
             if (g_cur == m)
                 g_cur = -1;
-            cf_mod_shutdown(e->p.id);
+            if (!cf_mod_shutdown(e->p.id)) {
+                cf_hmi_post(sync_data, 0);
+                msg(g_menu.english ? "Module stopping, retry removal later" :
+                    "Modulo deteniendose, reintente el borrado", 0);
+                return;
+            }
             cf_hmi_post(sync_data, 0);
         }
         pkg("remove", e->p.id, 0, 0);
@@ -945,11 +950,12 @@ static void mod_log(const char *a, const char *b)
 static void requests_poll(void)
 {
     unsigned mask=cf_requests_take();
+    rt_lock();
+    if (cf_requests_active()) cf_mod_poll_stopping();
     if (mask) {
-        rt_lock();
         if (g_full>=0 && (mask&(1u<<(unsigned)g_full))) mod_leave(g_full);
-        rt_unlock();
     }
+    rt_unlock();
     if (cf_requests_active()) cf_hmi_post(requests_poll,100u);
 }
 

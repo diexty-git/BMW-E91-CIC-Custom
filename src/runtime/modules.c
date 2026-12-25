@@ -5,6 +5,8 @@
 typedef struct CfMod {
     int used;                    /* hueco ocupado (id cargado al menos una vez) */
     int restart_after_shutdown;
+    int stopping;
+    int (*poll_stop)(void *);
     int live;                    /* init OK y sin shutdown */
     char id[CF_ID_MAX];
     char dir[CF_PATH_MAX];
@@ -56,6 +58,11 @@ static int slot_of(void *ctx)
 static void h_require_restart(void *ctx)
 {
     ((CfMod *)ctx)->restart_after_shutdown = 1;
+}
+
+static void h_set_shutdown_poll(void *ctx, int (*fn)(void *))
+{
+    ((CfMod *)ctx)->poll_stop = fn;
 }
 
 static void h_refresh(void *ctx)
@@ -167,7 +174,7 @@ int cf_mod_open(const char *id, const char *dir, const char *lib)
     int s = cf_mod_find(id), i;
     if (s >= 0 && g_mod[s].live)
         return s;
-    if (s >= 0 && g_mod[s].restart_after_shutdown)
+    if (s >= 0 && (g_mod[s].restart_after_shutdown || g_mod[s].stopping))
         return CF_MOD_ERR_RESTART;
     if (s < 0) {
         for (i = 0; i < CF_MOD_MAX && s < 0; ++i)
@@ -226,6 +233,8 @@ int cf_mod_open(const char *id, const char *dir, const char *lib)
     d->host.spawn_logged = g_env.spawn_logged ? h_spawn_logged : 0;
     d->host.spawn_logged_ipc = g_env.spawn_logged_ipc ? h_spawn_logged_ipc : 0;
     d->host.require_restart_after_shutdown = h_require_restart;
+    d->host.set_shutdown_poll = h_set_shutdown_poll;
+    d->poll_stop = 0;
     d->self = 0;
     d->nrows = 0;
     if (d->m->init(&d->host, &d->self) != 0)
@@ -307,19 +316,29 @@ int32_t cf_mod_event(int s, uint32_t kind, uint32_t id, const void *parcel)
     return g_mod[s].m->event(g_mod[s].self, kind, id, parcel);
 }
 
-static void down(CfMod *d)
+static int down(CfMod *d)
 {
-    if (d->live && d->m->shutdown)
-        d->m->shutdown(d->self);
+    if (!d->live && !d->stopping) return 1;
     d->live = 0;
+    d->stopping = 1;
+    if (d->poll_stop && d->poll_stop(d->self) != 1) return 0;
+    if (d->m->shutdown) d->m->shutdown(d->self);
     d->self = 0;
+    d->stopping = 0;
+    return 1;
 }
 
-void cf_mod_shutdown(const char *id)
+void cf_mod_poll_stopping(void)
+{
+    int i;
+    for (i = 0; i < CF_MOD_MAX; ++i)
+        if (g_mod[i].stopping) down(&g_mod[i]);
+}
+
+int cf_mod_shutdown(const char *id)
 {
     int s = cf_mod_find(id);
-    if (s >= 0)
-        down(&g_mod[s]);
+    return s < 0 || down(&g_mod[s]);
 }
 
 void cf_mod_shutdown_all(void)

@@ -173,6 +173,11 @@ typedef struct CicFwHostV1 {
      * shutdown until HmiMain restarts. For modules retaining worker leases.
      * Does not revoke callbacks; module must still honor shutdown contract. */
     void (*require_restart_after_shutdown)(void *ctx);
+    /* Optional tail. Check struct_size before use. Register during init.
+     * poll(self) starts/observes stop without blocking HMI. Only 1 means
+     * shutdown and package removal are safe. No further polls guaranteed
+     * at process exit: signal cancellation on the first call. */
+    void (*set_shutdown_poll)(void *ctx, int (*poll)(void *self));
 } CicFwHostV1;
 
 /*
