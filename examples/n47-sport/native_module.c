@@ -12,7 +12,7 @@ static void *reap_(void *unused)
     int result=n47_control_join(&control);
     (void)unused;
     pthread_mutex_lock(&completion);
-    joined=result==0?1:-1;
+    joined=(result==0 || result==N47_SESSION_NOT_STARTED)?1:-1;
     pthread_mutex_unlock(&completion);
     return NULL;
 }

@@ -52,6 +52,9 @@ static int n47_child_tick(N47BridgeChild *c,unsigned now)
     } else if(c->stopping==2 && elapsed>=1000u){
         if(kill(c->pid,SIGKILL) && errno!=ESRCH)return -1;
         c->stopping=3;c->started=now;
+    } else if(c->stopping==3 && elapsed>=2000u){
+        /* Hand off to bounded emergency cleanup. Keep ownership until reaped. */
+        return -1;
     }
     return 0;
 }

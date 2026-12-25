@@ -111,6 +111,8 @@ jobs:
           out/test_n47_native_control
           gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -DN47_HOST_BENCH -Iinclude tests/host/test_n47_menu_worker.c -pthread -o out/test_n47_menu_worker
           out/test_n47_menu_worker
+          gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -DN47_HOST_BENCH -Iinclude tests/host/test_n47_menu_failure.c -pthread -o out/test_n47_menu_failure
+          timeout 15 out/test_n47_menu_failure
       - name: Test N47 native state transitions
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_native_state.c -o out/test_n47_native_state

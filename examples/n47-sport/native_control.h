@@ -91,6 +91,10 @@ static int n47_control_join(N47NativeControl *c)
     if(c->lifecycle.renderer.pid || c->lifecycle.recovery_pid)return -1;
     n47_control_cancel(c);close(c->cancel_fd[0]);
     n47_mailbox_destroy(&c->mailbox);pthread_mutex_destroy(&c->lock);
+    /* Only report a retryable launch failure after successful join and
+     * resource release. ECHILD and recovery failures stay blocked. */
+    if(c->lifecycle.session_result==N47_SESSION_NOT_STARTED)
+        return N47_SESSION_NOT_STARTED;
     return c->result;
 }
 #endif
