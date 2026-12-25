@@ -113,6 +113,10 @@ jobs:
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_native_state.c -o out/test_n47_native_state
           out/test_n47_native_state
+      - name: Test runtime module compatibility and restart gate
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Iinclude -Isrc tests/host/test_modules.c src/runtime/modules.c examples/native-demo/native_demo.c -o out/test_modules
+          out/test_modules
       - name: SHA-256 reference vectors
         run: python3 -m unittest discover -s tests/host -p test_sha256.py -v
       - name: Build and inspect diagnostic-only USB

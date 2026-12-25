@@ -244,3 +244,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Add opt-in native host restart gate: a module may prohibit slot reopening after shutdown or failed init, preserving the old host descriptor for worker cleanup. Existing modules retain existing behavior. This is not callback revocation or deferred shutdown; native Sport menu remains disabled.
 
 - Extend runtime module regression tests for opt-in restart gate, live reopen, blocked same/new version reopen after shutdown, and retained host directory.
+
+- Require the runtime restart gate in the disabled N47 native descriptor; explicitly execute runtime module regression tests in installer CI. Renderer launch remains disabled.
