@@ -6,7 +6,7 @@
 typedef struct {
     pthread_mutex_t lock;pthread_t thread;
     N47NativeMailbox mailbox;N47NativeLifecycle lifecycle;
-    const CicFwHostV1 *host;int cancel_fd[2];int done,result;
+    const CicFwHostV1 *host;int cancel_fd[2];int done,result,leave_revoked;
 } N47NativeControl;
 static int n47_control_cancelled(void *p)
 {
@@ -19,8 +19,9 @@ static void *n47_control_main(void *p)
 {
     N47NativeControl *c=p;
     int r=n47_native_lifecycle(c->host,&c->mailbox,&c->lifecycle,n47_control_cancelled,c);
-    c->host->request_leave_fullscreen(c->host->ctx);
-    pthread_mutex_lock(&c->lock);c->result=r;c->done=1;pthread_mutex_unlock(&c->lock);
+    pthread_mutex_lock(&c->lock);
+    if(!c->leave_revoked)c->host->request_leave_fullscreen(c->host->ctx);
+    c->result=r;c->done=1;pthread_mutex_unlock(&c->lock);
     return NULL;
 }
 static int n47_control_start(N47NativeControl *c,const CicFwHostV1 *h)
@@ -58,6 +59,12 @@ static int n47_control_event(N47NativeControl *c,uint32_t kind,uint32_t id,const
     r=n47_mailbox_event(&c->mailbox,kind,id,parcel);
     if(r<0)n47_control_cancel(c);
     return r;
+}
+/* Nonblocking revocation attempt. Failure means shutdown is NOT safe yet. */
+static int n47_control_revoke_leave(N47NativeControl *c)
+{
+    if(!c || pthread_mutex_trylock(&c->lock))return -1;
+    c->leave_revoked=1;pthread_mutex_unlock(&c->lock);return 0;
 }
 /* HMI-safe observation only. No join or child inspection on HMI. */
 static int n47_control_status(N47NativeControl *c,int *result)

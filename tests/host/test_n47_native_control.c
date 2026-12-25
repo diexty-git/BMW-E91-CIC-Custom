@@ -20,10 +20,15 @@ int main(void){
     assert(n47_control_event(&c,CICFW_MOD_EV_VISIBILITY,1,NULL)==1);
     assert(!pthread_mutex_lock(&c.lock));
     assert(n47_control_status(&c,&result)==0 && result==-99);
+    assert(n47_control_revoke_leave(&c)==-1);
     assert(n47_control_event(&c,CICFW_MOD_EV_VISIBILITY,0,NULL)==1);
     assert(!n47_control_cancel(&c));
     pthread_mutex_unlock(&c.lock);
     for(i=0;i<5000 && !n47_control_status(&c,&result);i++)usleep(1000);
     assert(i<5000 && result==0);
+    assert(!n47_control_join(&c) && leaves==1);
+    assert(!n47_control_start(&c,&h));
+    while(n47_control_revoke_leave(&c))usleep(1000);
+    assert(!n47_control_cancel(&c));
     assert(!n47_control_join(&c) && leaves==1);return 0;
 }

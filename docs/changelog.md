@@ -238,3 +238,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Add HMI-owned native state transitions with explicit retirement before reuse and sticky shutdown/error gates. Runtime shutdown lease integration remains pending.
 
 - Extend the N47 QNX build-only recipe to compile and validate the separate recovery executable. Native menu remains disabled: runtime down() clears self immediately and cf_mod_open() rewrites the host descriptor, so asynchronous host leases must be retired before reopening.
+
+- Add explicit nonblocking revocation of worker fullscreen-leave callback, serialized with callback invocation. Contention requires deferred shutdown; runtime integration remains pending.
