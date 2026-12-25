@@ -246,3 +246,5 @@ the recovery process. The agent kit's graphical template still links the shared 
 - Extend runtime module regression tests for opt-in restart gate, live reopen, blocked same/new version reopen after shutdown, and retained host directory.
 
 - Require the runtime restart gate in the disabled N47 native descriptor; explicitly execute runtime module regression tests in installer CI. Renderer launch remains disabled.
+
+- Make native cancellation independent of inherited pipe writers by sending a nonblocking byte and latching cancellation in the worker. Native menu remains disabled.

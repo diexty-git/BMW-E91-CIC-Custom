@@ -6,14 +6,16 @@
 typedef struct {
     pthread_mutex_t lock;pthread_t thread;
     N47NativeMailbox mailbox;N47NativeLifecycle lifecycle;
-    const CicFwHostV1 *host;int cancel_fd[2];int done,result,leave_revoked;
+    const CicFwHostV1 *host;int cancel_fd[2];int done,result,leave_revoked,cancel_seen;
 } N47NativeControl;
 static int n47_control_cancelled(void *p)
 {
     N47NativeControl *c=p;unsigned char b;ssize_t r;
+    if(c->cancel_seen)return 1;
     r=read(c->cancel_fd[0],&b,1);
-    /* EOF is sticky; no shared flag or HMI mutex required. */
-    return r>=0 || (errno!=EAGAIN && errno!=EWOULDBLOCK && errno!=EINTR);
+    /* Worker-owned latch: a byte cancels even if a fork inherited the writer. */
+    if(r>=0 || (errno!=EAGAIN && errno!=EWOULDBLOCK && errno!=EINTR))c->cancel_seen=1;
+    return c->cancel_seen;
 }
 static void *n47_control_main(void *p)
 {
@@ -30,6 +32,7 @@ static int n47_control_start(N47NativeControl *c,const CicFwHostV1 *h)
     memset(c,0,sizeof *c);c->host=h;
     if(pipe(c->cancel_fd))return -1;
     if(fcntl(c->cancel_fd[0],F_SETFL,O_NONBLOCK)<0 ||
+       fcntl(c->cancel_fd[1],F_SETFL,O_NONBLOCK)<0 ||
        fcntl(c->cancel_fd[0],F_SETFD,FD_CLOEXEC)<0 ||
        fcntl(c->cancel_fd[1],F_SETFD,FD_CLOEXEC)<0){
         close(c->cancel_fd[0]);close(c->cancel_fd[1]);return -1;
@@ -41,10 +44,15 @@ static int n47_control_start(N47NativeControl *c,const CicFwHostV1 *h)
     }
     return 0;
 }
-/* Single control owner closes writer once; worker observes persistent EOF. */
+/* Single control owner signals before closing; worker latches cancellation. */
 static int n47_control_cancel(N47NativeControl *c)
 {
-    if(c->cancel_fd[1]>=0){int fd=c->cancel_fd[1];c->cancel_fd[1]=-1;return close(fd);}
+    if(c->cancel_fd[1]>=0){
+        int fd=c->cancel_fd[1];unsigned char b=1;ssize_t r;
+        r=write(fd,&b,1);
+        if(r<0 && errno!=EAGAIN && errno!=EWOULDBLOCK)return -1;
+        c->cancel_fd[1]=-1;return close(fd);
+    }
     return 0;
 }
 /* HMI owner only, after successful start and before join.
