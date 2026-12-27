@@ -3,12 +3,14 @@
 set -euo pipefail
 [[ "${MSYSTEM:-}" == MINGW64 ]]
 root="$(cd "$(dirname "$0")/.." && pwd)"
-idemu="$(cd "${1:?pass pinned IDEmu checkout}" && pwd)"
+idemu="$(cd "${1:?pass pinned IDEmu source}" && pwd)"
+full_source="$(realpath "${2:?pass complete original IDEmu source archive}")"
 dest="$root/out/idemu-sh4-windows"
 revision=b6bb8087b423184a814d82c1344d4a5c8d931310
 version=11.1.2
 hash=731b5681e4bb18be313231579b8efd0296c5b015fa36dc533874b639ba838016
-[[ "$(git -C "$idemu" rev-parse HEAD)" == "$revision" ]]
+[[ "$(tr -d '\r\n' < "$idemu/REVISION")" == "$revision" ]]
+[[ -f "$full_source" ]]
 [[ ! -e "$dest" ]]
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -44,7 +46,7 @@ grep -Eq '^cic[[:space:]]' "$dest/host-receipts/machines.txt"
 cp "$tarball" "$dest/source/"
 cp "$root/tools/build_idemu_sh4_windows.sh" "$dest/source/"
 cp "$work/sh4-src/qemu-$version/COPYING" "$dest/host-receipts/QEMU-COPYING"
-git -C "$idemu" archive --format=zip --prefix=IDEmu/ "$revision" > "$dest/source/IDEmu-$revision.zip"
+cp "$full_source" "$dest/source/IDEmu-$revision.zip"
 cat > "$dest/source/SOURCE.txt" <<INFO
 QEMU $version original source: https://download.qemu.org/qemu-$version.tar.xz
 Original SHA-256: $hash

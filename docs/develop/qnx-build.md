@@ -193,3 +193,8 @@ CIC Lab runtime uses that optional helper.
 The Windows build fetches the complete Git objects without checking out the
 reserved filename, then extracts the safe working paths from the pinned
 archive. No changes are made to the original Git source tree.
+
+The source stage now builds both the complete original archive and a
+Windows-safe working archive on Linux. Windows verifies both checksums,
+extracts the working archive and includes the unmodified original source
+archive alongside the QEMU source.

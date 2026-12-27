@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Prepare the pinned IDEmu source archives on Linux and verify their checksums before Windows extraction; Git for Windows also rejects the reserved filename during archive creation.
+
 - Materialize the pinned IDEmu tree from its archive instead of using Windows Git checkout, which also rejects reserved names in sparse checkouts. Preserve the original source objects.
 
 - Use a Windows-safe sparse checkout of the pinned IDEmu source: exclude the reserved Windows console filename from the working tree while preserving it in the complete source archive.
