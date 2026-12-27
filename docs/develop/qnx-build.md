@@ -189,3 +189,7 @@ The Windows checkout excludes the upstream command-line helper `tools/cic/con.py
 from its working tree because Windows reserves the basename CON. Full source
 is retained in the separate Git archive; neither the board build nor the
 CIC Lab runtime uses that optional helper.
+
+The Windows build fetches the complete Git objects without checking out the
+reserved filename, then extracts the safe working paths from the pinned
+archive. No changes are made to the original Git source tree.

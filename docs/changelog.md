@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Materialize the pinned IDEmu tree from its archive instead of using Windows Git checkout, which also rejects reserved names in sparse checkouts. Preserve the original source objects.
+
 - Use a Windows-safe sparse checkout of the pinned IDEmu source: exclude the reserved Windows console filename from the working tree while preserving it in the complete source archive.
 
 - Prepare native Windows x64 CIC Lab host build with pinned IDEmu and QEMU sources, bundled Python, runtime DLLs and a paused-board smoke test. No BMW software or guest execution in public CI.

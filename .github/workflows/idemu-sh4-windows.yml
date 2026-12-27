@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Fetch pinned IDEmu tree using Windows-safe sparse checkout
+      - name: Fetch pinned IDEmu objects and extract Windows-safe source files
         shell: pwsh
         run: |
           $rev = 'b6bb8087b423184a814d82c1344d4a5c8d931310'
@@ -26,11 +26,27 @@ jobs:
           git -C upstream-idemu remote add origin https://github.com/herrbimmer/IDEmu.git
           git -C upstream-idemu fetch --depth 1 origin $rev
           if ($LASTEXITCODE -ne 0) { throw 'IDEmu fetch failed' }
-          git -C upstream-idemu sparse-checkout init --no-cone
-          git -C upstream-idemu sparse-checkout set --no-cone '/*' '!/tools/cic/con.py'
-          git -C upstream-idemu checkout --detach $rev
-          if ($LASTEXITCODE -ne 0) { throw 'IDEmu checkout failed' }
+          # Git for Windows validates reserved names even in a sparse checkout.
+          # Keep the complete Git tree as objects; materialize safe filenames only.
+          git -C upstream-idemu update-ref --no-deref HEAD $rev
+          if ($LASTEXITCODE -ne 0) { throw 'IDEmu ref creation failed' }
           if ((git -C upstream-idemu rev-parse HEAD).Trim() -ne $rev) { throw 'IDEmu revision mismatch' }
+          $sourceZip = Join-Path $env:RUNNER_TEMP 'idemu-source.zip'
+          git -C upstream-idemu archive --format=zip -o $sourceZip HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'IDEmu source archive failed' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $target = (Resolve-Path upstream-idemu).Path
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($sourceZip)
+          try {
+            foreach ($entry in $archive.Entries) {
+              if ($entry.FullName -eq 'tools/cic/con.py') { continue }
+              $file = [System.IO.Path]::GetFullPath((Join-Path $target $entry.FullName))
+              if (-not $file.StartsWith($target + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe source archive path' }
+              if ($entry.FullName.EndsWith('/')) { New-Item -ItemType Directory -Force $file | Out-Null; continue }
+              New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+              [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $file, $true)
+            }
+          } finally { $archive.Dispose() }
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
