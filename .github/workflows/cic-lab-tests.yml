@@ -1,0 +1,26 @@
+name: CIC Lab source tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/cic_lab/**'
+      - 'tools/check_idemu_inputs.py'
+      - 'tests/host/test_cic_lab.py'
+      - '.github/workflows/cic-lab-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests/host -p test_cic_lab.py -v
+      - run: node --check tools/cic_lab/web/app.js

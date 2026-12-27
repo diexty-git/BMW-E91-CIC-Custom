@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Check paused CIC machine initialization over QMP stdio, without firmware."""
+"""Check paused CIC machine initialization over private loopback QMP, without firmware."""
 import argparse
 import json
 import os
 from pathlib import Path
+import socket
+import time
+import tempfile
 import subprocess
 import sys
 
@@ -17,16 +20,49 @@ REQUESTS = [
 
 def check(qemu):
     env = {k: v for k, v in os.environ.items() if not k.startswith('CIC_')}
+    with socket.socket() as reserve:
+        reserve.bind(('127.0.0.1', 0))
+        port = reserve.getsockname()[1]
     cmd = [str(Path(qemu).resolve()), '-machine', 'cic', '-m', '384',
            '-S', '-nodefaults', '-display', 'none', '-monitor', 'none',
-           '-serial', 'none', '-nic', 'none', '-qmp', 'stdio',
+           '-serial', 'none', '-nic', 'none', '-qmp', f'tcp:127.0.0.1:{port},server=on,wait=off',
            '-no-user-config']
-    result = subprocess.run(
-        cmd, text=True, capture_output=True, timeout=30, env=env,
-        input=''.join(json.dumps(request) + '\n' for request in REQUESTS))
-    if result.returncode:
-        raise ValueError(f'Host emulator exited with code {result.returncode}')
-    rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+    rows = []
+    with tempfile.TemporaryFile() as err:
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=err, env=env)
+        try:
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    sock = socket.create_connection(('127.0.0.1', port), timeout=1)
+                    break
+                except OSError:
+                    if proc.poll() is not None or time.monotonic() >= deadline:
+                        err.seek(0)
+                        raise ValueError('QMP unavailable: ' + err.read(2000).decode(errors='replace'))
+                    time.sleep(.15)
+            with sock:
+                sock.settimeout(10)
+                with sock.makefile('rwb') as stream:
+                    rows.append(json.loads(stream.readline()))
+                    for request in REQUESTS:
+                        stream.write((json.dumps(request) + '\n').encode())
+                        stream.flush()
+                        while True:
+                            line = stream.readline()
+                            if not line:
+                                raise ValueError('QMP connection closed before reply')
+                            row = json.loads(line)
+                            rows.append(row)
+                            if row.get('id') == request['id']:
+                                break
+            if proc.wait(timeout=10):
+                raise ValueError('Host emulator failed to quit')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
     greeting = next(row['QMP'] for row in rows if 'QMP' in row)
     replies = {row['id']: row for row in rows if 'id' in row}
     if set(replies) != {request['id'] for request in REQUESTS}:

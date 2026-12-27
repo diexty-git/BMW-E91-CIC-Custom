@@ -18,7 +18,8 @@ def fingerprint(path):
         raise ValueError('Expected a bounded, nonempty, regular SWFL file')
     # In the Linux cloud, refuse a link or FIFO substitution even if the
     # pathname changes between lstat and open.
-    fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) |
+    fd = os.open(path, os.O_RDONLY | getattr(os, 'O_BINARY', 0) |
+                 getattr(os, 'O_NOFOLLOW', 0) |
                  getattr(os, 'O_NONBLOCK', 0))
     with os.fdopen(fd, 'rb') as f:
         opened = f.fileno()
