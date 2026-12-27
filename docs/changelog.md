@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Accept file-backed executable sections emitted by modern GCC even when the default .text section is empty; reject invalid section ranges in experimental object receipts.
+
 - Restrict the legacy QNX GCC 3.x LVGL integer typedef to the legacy compiler so modern clean-room headers retain their own standard integer types. The LVGL contract fingerprint is regenerated from the configuration.
 
 - Pin the experimental compiler image by digest after discovery and extend the probe to compile (not link) the timed renderer and recovery source against the shared LVGL headers. Report relocatable ELF metadata only.

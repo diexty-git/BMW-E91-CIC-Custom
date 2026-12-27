@@ -40,11 +40,14 @@ def inspect_object(binary):
     e = Elf(path)
     if (e.cls, e.endian, e.machine, e.type) != (1, 1, EM_SH, 1):
         raise ValueError('Expected ELF32 LE SH relocatable object')
-    text = e.section('.text')
-    if not text or not text[5]:
-        raise ValueError('Missing object code section')
+    # GCC may emit .text.startup, .text.unlikely, or per-function text
+    # rather than a nonempty .text. Require real file-backed executable code.
+    code = [s for s in e.sh if s[1] == 1 and s[2] & 4 and s[5]]
+    if not code or any(s[4] + s[5] > len(e.d) for s in code):
+        raise ValueError('Missing or invalid object code section')
     return {'name': path.name, 'elf': 'ELF32 little-endian SH ET_REL',
-            'sha256': hashlib.sha256(e.d).hexdigest(), 'text_bytes': text[5]}
+            'sha256': hashlib.sha256(e.d).hexdigest(),
+            'text_bytes': sum(s[5] for s in code)}
 
 
 if __name__ == '__main__':

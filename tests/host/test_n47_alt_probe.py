@@ -1,6 +1,7 @@
 """Metadata-only validation; fixtures are synthetic and never executable."""
 from pathlib import Path
 import sys
+import struct
 import tempfile
 import unittest
 
@@ -36,9 +37,15 @@ class AltProbeTests(unittest.TestCase):
             inspect(self.binary, REF)
 
     def test_object_metadata(self):
-        data = synthetic_elf(1, ['libc.so.2']).replace(b'.dynamic\0', b'.text\0\0\0\0')
+        # Model a compiler that uses .text.xx instead of plain .text.
+        data = bytearray(synthetic_elf(1, ['libc.so.2']).replace(b'.dynamic\0', b'.text.xx\0'))
+        struct.pack_into('<II', data, len(data)-40+4, 1, 6)
         self.binary.write_bytes(data)
         self.assertEqual(inspect_object(self.binary)['elf'], 'ELF32 little-endian SH ET_REL')
+        struct.pack_into('<I', data, len(data)-40+16, len(data))
+        self.binary.write_bytes(data)
+        with self.assertRaises(ValueError):
+            inspect_object(self.binary)
         self.binary.write_bytes(synthetic_elf(1, ['libc.so.2']))
         with self.assertRaises(ValueError):
             inspect_object(self.binary)
