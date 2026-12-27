@@ -175,3 +175,12 @@ This checks expected names, file type and bounded size and reports SHA-256.
 It does not prove that the names describe authentic firmware, parse or boot
 a guest. Keep the actual input directory and its receipt private; never
 use real firmware in the repository's synthetic tests or public workflows.
+
+## Native Windows CIC Lab host runtime
+
+The Windows workflow builds the pinned IDEmu CIC SH4 machine with MSYS2
+MinGW-w64 and packages the native executable, runtime libraries and embedded
+Python. It tests paused board initialization outside the MSYS2 environment.
+Only host-side components, source and synthetic tests are published. Real
+SWFL inputs and guest boot logs remain private. This host runtime is not
+an installation package for a CIC unit.

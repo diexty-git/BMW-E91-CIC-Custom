@@ -1,0 +1,94 @@
+name: CIC Lab Windows x64 native emulator
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/idemu-sh4-windows.yml'
+      - 'tools/build_idemu_sh4_windows.sh'
+      - 'tools/check_idemu_host.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'diexty-git/BMW-E91-CIC-Custom' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: herrbimmer/IDEmu
+          ref: b6bb8087b423184a814d82c1344d4a5c8d931310
+          path: upstream-idemu
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel git curl patch tar xz
+            mingw-w64-x86_64-gcc mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf mingw-w64-x86_64-python
+            mingw-w64-x86_64-glib2 mingw-w64-x86_64-pixman
+            mingw-w64-x86_64-zlib
+      - name: Build native CIC QEMU with pinned source and copy DLLs
+        shell: msys2 {0}
+        run: bash tools/build_idemu_sh4_windows.sh upstream-idemu
+      - name: Download verified embedded Python x64
+        shell: pwsh
+        run: |
+          $dest = Join-Path $PWD 'out/idemu-sh4-windows'
+          $zip = Join-Path $env:RUNNER_TEMP 'python-3.12.10-embed-amd64.zip'
+          Invoke-WebRequest 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' -OutFile $zip
+          $expected = '4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3'
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Python SHA256 mismatch' }
+          Expand-Archive $zip (Join-Path $dest 'python')
+          $pth = Get-ChildItem (Join-Path $dest 'python') -Filter 'python*._pth' | Select-Object -First 1
+          Add-Content -Path $pth.FullName -Value '..' -Encoding ASCII
+          Set-Content (Join-Path $dest 'host-receipts/python-download.txt') "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip`nSHA256: $expected"
+      - name: Test native executable outside MSYS2 (no firmware)
+        shell: pwsh
+        run: |
+          $dest = Join-Path $PWD 'out/idemu-sh4-windows'
+          $env:Path = "$dest\bin;$env:SystemRoot\System32;$env:SystemRoot"
+          & "$dest\python\python.exe" -X utf8 --version
+          if ($LASTEXITCODE -ne 0) { throw 'Embedded Python failed' }
+          & "$dest\bin\qemu-system-sh4.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'Native QEMU DLL dependencies failed' }
+          & "$dest\python\python.exe" -X utf8 tools/check_idemu_host.py "$dest\bin\qemu-system-sh4.exe" | Tee-Object -FilePath "$dest\host-receipts\paused-board.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Paused CIC initialization failed' }
+      - name: Test native IDEmu CIC controller transport
+        shell: pwsh
+        run: |
+          $python = Join-Path $PWD 'out/idemu-sh4-windows/python/python.exe'
+          $pth = Get-ChildItem (Split-Path $python) -Filter 'python*._pth' | Select-Object -First 1
+          $original = Get-Content $pth.FullName -Raw
+          try {
+            Add-Content $pth.FullName (Join-Path $PWD 'upstream-idemu') -Encoding ASCII
+            & $python -X utf8 -m unittest discover -s upstream-idemu/tests -p test_win_cic.py -v
+            if ($LASTEXITCODE -ne 0) { throw 'Windows CIC unit tests failed' }
+          } finally {
+            Set-Content $pth.FullName $original -NoNewline -Encoding ASCII
+          }
+      - name: Upload Windows host runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: cic-lab-windows-host-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            out/idemu-sh4-windows/bin/
+            out/idemu-sh4-windows/python/
+            out/idemu-sh4-windows/host-receipts/
+            out/idemu-sh4-windows/third-party/
+      - name: Upload corresponding QEMU and IDEmu source
+        uses: actions/upload-artifact@v4
+        with:
+          name: cic-lab-windows-source-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          path: out/idemu-sh4-windows/source/
