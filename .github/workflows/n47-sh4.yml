@@ -14,12 +14,11 @@ jobs:
           persist-credentials: false
       - name: Verify SDK and cross-build timed renderer and recovery helper
         run: python tools/build_n47_sport.py
+      - name: Assemble verified review-only archive
+        run: python tools/build_n47_bench_bundle.py
       - uses: actions/upload-artifact@v4
         with:
           name: n47-sh4-build-only-${{ github.sha }}
           if-no-files-found: error
           retention-days: 7
-          path: |
-            out/n47-sport-sh4/n47-sport-smoke
-            out/n47-sport-sh4/n47-sport-recover
-            out/n47-sport-sh4/receipt.txt
+          path: out/n47-sport-sh4/n47-bench-review.zip

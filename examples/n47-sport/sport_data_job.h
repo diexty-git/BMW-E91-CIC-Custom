@@ -43,15 +43,17 @@ static void *n47_data_main(void *ctx)
     CicFwN47Values v;
     cicfw_u32 start,now;
     int opened=0,result=-1;
-    if(!n47_data_cancelled(j) && !n47_data_clock(&now) &&
-       !j->ops.open(j->ctx,n47_data_cancelled,j,now+3000u)){
+    if(!n47_data_cancelled(j) && !n47_data_clock(&start) &&
+       !j->ops.open(j->ctx,n47_data_cancelled,j,start+3000u)){
         opened=1;
+        if(n47_data_clock(&now) || (cicfw_u32)(now-start)>=3000u)goto done;
         while(!n47_data_cancelled(j)){
             if(n47_data_clock(&start))break;
             memset(&v,0,sizeof v);
             if(j->ops.sample(j->ctx,n47_data_cancelled,j,start+1000u,&v)!=1)
                 break;
-            if(n47_data_cancelled(j))break;
+            if(n47_data_cancelled(j) || n47_data_clock(&now) ||
+               (cicfw_u32)(now-start)>=1000u)break;
             if(n47_telemetry_publish(j->mailbox,&v))break;
             /* No overlapping sample calls or catch-up bursts after a slow read. */
             while(!n47_data_cancelled(j)){

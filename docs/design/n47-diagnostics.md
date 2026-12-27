@@ -77,3 +77,23 @@ Sport Displays cancels the source; the controller joins only after completion.
 The renderer uses that mailbox for freshness and needle animation; until a
 source is configured it displays NO DATA SOURCE. There is no automatic start,
 car polling, real DDE adapter or coordination with other CIC processes.
+
+
+### Derived readings and invalidation
+
+Estimated power uses engine RPM multiplied by positive actual torque in Nm
+and the angular conversion 2π/60; the result in kW is divided by 0.73549875
+for metric horsepower (PS). Gauge boost is (absolute manifold pressure
+minus ambient pressure) / 100, in bar. Both inputs must be valid and fresh;
+timestamps must differ by no more than 500 ms. A reading becomes stale
+at the maximum age, not after it. Zero with valid inputs is distinct from
+missing data; invalid or nonfinite derived inputs suppress the gauge.
+An implausible but structurally valid OBD reply invalidates the affected
+reading and advances the receive clock, preventing older replies from
+resurrecting it. These are generic calculations, not a calibrated N47 map.
+
+
+A worker source must honor the monotonic open (3 s) and sample (1 s)
+deadlines and cancellation. The worker discards late successful returns,
+clears the mailbox and closes the source. It cannot forcibly interrupt an
+uncooperative callback; target sources must implement bounded I/O.

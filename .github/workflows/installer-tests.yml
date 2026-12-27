@@ -23,6 +23,14 @@ jobs:
         run: python3 tools/test_installer_mutations.py
       - name: N47 identity-only policy
         run: python3 -m unittest discover -s tests/host -p test_n47_policy.py -v
+      - name: N47 calculation and review archive tests
+        run: |
+          mkdir -p out
+          gcc -std=gnu99 -Wall -Wextra -Werror -Iinclude tests/host/test_n47_math.c -lm -o out/test_n47_math
+          out/test_n47_math
+          gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iinclude tests/host/test_n47_data_deadline.c -pthread -o out/test_n47_data_deadline
+          timeout 15 out/test_n47_data_deadline
+          python3 -m unittest discover -s tests/host -p test_n47_bench_bundle.py -v
       - name: Build shared LVGL and test Sport Displays
         run: |
           python3 tools/build_ui.py --host

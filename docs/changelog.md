@@ -2,6 +2,11 @@
 
 ## Unreleased — installer safety
 
+- Reject late data source callbacks even if they report success; close the source and clear the telemetry mailbox. Sources remain responsible for bounded cooperative cancellation.
+
+- Add a review-only N47 SH4 archive recipe with explicit noninstallable metadata, validated ELF dependencies and SHA-256 linkage to the exact built SDK libraries. No SDK libraries or installation scripts included.
+- Reject older responses after structurally valid but implausible OBD readings; add power, boost and timestamp boundary regression tests.
+
 - Integrate the decoded-data mailbox with the renderer lifecycle. Explicit, cooperative worker sources share the process-local identity gate, sample at most once per second, clear readings on failure and stop before the display is destroyed. No DDE source is configured by the target executable.
 
 - Add Linux-only offline OBD Mode 01 replay into the Sport Displays telemetry mailbox, with strict ECU, PID, payload and timestamp checks. Standard actual-percent and reference torque must be fresh and paired; missing or stale samples hide their gauges. No change to the CIC identity-only diagnostic policy.

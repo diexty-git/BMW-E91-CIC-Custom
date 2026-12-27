@@ -64,3 +64,28 @@ Do not install or run it on a vehicle until target build and bench recovery
 checks have passed. Linux CI artifacts are not CIC binaries.
 
 The N47 build-only recipe also produces `out/n47-sport-sh4/n47-sport-recover`, checks its SH executable ABI and dependencies, and records its SHA-256. No installation or vehicle validation is implied.
+
+
+## Review archive and bench gates
+
+After a successful licensed SH4 build, run:
+
+```
+python tools/build_n47_bench_bundle.py
+```
+
+The build receipt binds both executables and the exact built UI/LVGL libraries
+by SHA-256. The review archive is emitted only if these hashes and ELF
+architecture/dependencies match. It contains two renamed review ELF files,
+a manifest, receipt and warning; no SDK libraries, USB installer, module
+registration, deployment or activation commands. It refuses to overwrite an
+existing archive; move the old archive aside before a new build.
+
+Bench validation must be a separate activity on a spare CIC with a confirmed
+firmware-specific recovery plan, verified matching graphics provider and
+stable power. First establish a baseline and verify the existing plugins.
+Do not enable the native Sport menu or diagnostic polling until the matching
+firmware, renderer exit/cleanup, graphics restoration and the existing
+plugins have been checked. A missing recovery capability, unresolved child
+or failed restoration is a stop condition; do not retry activation. Keep
+the review archive separate from all installation media.

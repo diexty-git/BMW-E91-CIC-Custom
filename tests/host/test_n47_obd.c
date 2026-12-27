@@ -40,6 +40,10 @@ int main(void)
     assert(feed(&o,701,0x63,1,94,4)==1 && o.values.signal[N47_TORQUE_NM].valid);
     assert(feed(&o,702,0x62,100,0,3)==1 && !o.values.signal[N47_TORQUE_NM].valid);
     assert(feed(&o,703,0x0c,255,255,4)==-1 && !o.values.signal[N47_RPM].valid);
+    assert(feed(&o,702,0x0c,0x2e,0xe0,4)==-1 && !o.values.signal[N47_RPM].valid);
+    assert(feed(&o,704,0x0c,0x2e,0xe0,4)==1 && o.values.signal[N47_RPM].valid);
+    assert(feed(&o,705,0x63,0,0,4)==-1 && !o.values.signal[N47_TORQUE_NM].valid);
+    assert(feed(&o,704,0x63,1,94,4)==-1 && !o.reference_nm.valid);
     n47_obd_init(&o,0x7e8);
     assert(feed(&o,0xffffff00u,0x62,225,0,3)==1);
     assert(feed(&o,0x10,0x63,1,94,4)==1 && o.values.signal[N47_TORQUE_NM].valid);

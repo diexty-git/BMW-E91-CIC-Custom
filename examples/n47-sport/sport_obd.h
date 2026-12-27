@@ -66,13 +66,15 @@ static int n47_obd_ingest(N47Obd *o,cicfw_u32 source,cicfw_u32 now,
     case 0x63:x=a*256u+b;break;
     default:x=a;break;
     }
+    /* A structurally valid but implausible reply still advances the clock.
+     * An older response must not resurrect the invalidated reading. */
+    o->last=now;o->seen=1;
     if(signal<N47_SIGNAL_COUNT){
         if(x<lo || x>hi){o->values.signal[signal].valid=0;return -1;}
         n47_obd_set(&o->values.signal[signal],now,x);
     }else if(pid==0x62)n47_obd_set(&o->actual_percent,now,x);
     else if(x>0 && x<=1000)n47_obd_set(&o->reference_nm,now,x);
     else {o->reference_nm.valid=0;o->values.signal[N47_TORQUE_NM].valid=0;return -1;}
-    o->last=now;o->seen=1;
     n47_obd_torque(o,now);
     return 1;
 }
