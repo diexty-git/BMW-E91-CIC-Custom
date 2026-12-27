@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Restrict the legacy QNX GCC 3.x LVGL integer typedef to the legacy compiler so modern clean-room headers retain their own standard integer types. The LVGL contract fingerprint is regenerated from the configuration.
+
 - Pin the experimental compiler image by digest after discovery and extend the probe to compile (not link) the timed renderer and recovery source against the shared LVGL headers. Report relocatable ELF metadata only.
 
 - Add a separate, noninstallable compiler experiment using the clean-room SH4 QNX-target GCC image. The hosted job compiles the N47 calculation test, verifies its ELF and dependencies, records the resolved image digest, and never executes or publishes the target binary.

@@ -1,6 +1,7 @@
 #ifndef LV_CONF_H
 #define LV_CONF_H
-#if defined(__QNXNTO__)
+#if defined(__QNXNTO__) && (!defined(__GNUC__) || __GNUC__ < 4)
+/* QNX 6.3 / GCC 3.3.5 legacy spelling; modern sysroots define uint_fast32_t. */
 #include <stdint.h>
 typedef uintfast32_t uint_fast32_t;
 #endif

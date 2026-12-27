@@ -31,3 +31,10 @@ Host and SH4 tests do not prove the dynamic loader or the controller on the real
 To create plugins with agents, use the complete kit `out/CFW-sdk.zip` and its
 `AGENTS.md`. The LVGL ZIP is a low-level artifact; see
 [SDK for agents](agent-sdk.md).
+
+
+The shared LVGL configuration uses the legacy QNX fast-integer typedef
+only with the GCC 3.x toolchain. A modern sysroot supplies its own
+standard typedef; the generator computes a new configuration fingerprint
+whenever the header changes. Rebuild and match UI/LVGL libraries and
+headers rather than mixing SDK contracts.
