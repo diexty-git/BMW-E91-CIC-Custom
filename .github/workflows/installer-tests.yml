@@ -25,6 +25,8 @@ jobs:
         run: |
           python3 -m unittest discover -s tests/host -p test_n47_policy.py -v
           python3 -m unittest discover -s tests/host -p test_n47_identity_report.py -v
+      - name: Validate private IDEmu input intake with synthetic files
+        run: python3 -m unittest discover -s tests/host -p test_idemu_inputs.py -v
       - name: N47 calculation and review archive tests
         run: |
           mkdir -p out

@@ -146,3 +146,15 @@ real vehicle reports and built guest images out of Git and public CI.
 An emulator machine listing is not a guest boot or a graphics, MOIP,
 recovery or real-vehicle compatibility test. The next bench action
 requires a lawful firmware input and a separate isolated environment.
+
+
+For a privately supplied pair of SWFL files, the host-side intake check is:
+
+```
+python tools/check_idemu_inputs.py /private/path/to/swfl
+```
+
+This checks expected names, file type and bounded size and reports SHA-256.
+It does not prove that the names describe authentic firmware, parse or boot
+a guest. Keep the actual input directory and its receipt private; never
+use real firmware in the repository's synthetic tests or public workflows.
