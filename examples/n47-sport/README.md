@@ -1,6 +1,6 @@
 # Experimental N47 Sport Displays
 
-Renderer-only prototype, not an installable CIC plugin. `sport_style.h` owns tile creation, labels, display ranges and layout. `sport_view.c` owns lifecycle and updates. Shared SDK styles remain unchanged. No ECU I/O or background work. Host test: see Build shared LVGL and test Sport Displays in installer-tests.yml. QNX build and vehicle validation remain required.
+Renderer-only prototype, not an installable CIC plugin. The Linux host preview renders the actual LVGL panel with a synthetic N47-like drive cycle; it has no vehicle data or diagnostic transport. The gauge pointers interpolate over 220 ms and hide immediately on invalid data. `sport_style.h` owns tile creation, labels, display ranges and layout. `sport_view.c` owns lifecycle and updates. Shared SDK styles remain unchanged. No ECU I/O or background work. Host test: see Build shared LVGL and test Sport Displays in installer-tests.yml. QNX build and vehicle validation remain required.
 
 ## Проверка и сборка QNX SH4
 
@@ -20,3 +20,15 @@ C:/QNX630/host/win32/x86 и C:/QNX630/target/qnx6.
 Артефакт содержит n47-sport-smoke, n47-sport-recover и receipt.txt.
 Библиотеки UI и LVGL нужны отдельно. Установщик не создаётся.
 Проверка на CIC и доступ к данным двигателя в этот этап не входят.
+
+
+## Интерфейс и симуляция на Linux
+
+Сборка интерфейса и прототипа выполняется командами из шага
+Render simulated Sport Displays drive в installer-tests.yml.
+Программа host_preview создаёт три кадра 1280×480 (мощность/момент,
+расширенные параметры двигателя и отсутствие данных). Показания
+симулируются, мощность вычисляется из оборотов и момента.
+Давление в топливной рампе остаётся неизвестным. Проверка пролистывает
+страницы и выходит с помощью событий iDrive. Целевая сборка и доступ
+к DDE не включают симуляцию.

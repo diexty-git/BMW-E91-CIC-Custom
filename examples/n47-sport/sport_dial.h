@@ -2,7 +2,7 @@
 #define N47_SPORT_DIAL_H
 #include "cicfw/ui.h"
 #include "sport_gauge.h"
-typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle, *arc, *shade, *rim; lv_meter_scale_t *scale; int maximum, triangle, value, valid; } N47SportDial;
+typedef struct { lv_obj_t *meter; lv_meter_indicator_t *needle, *arc, *shade, *rim; lv_meter_scale_t *scale; int maximum, triangle, value, valid, target, from; unsigned elapsed; } N47SportDial;
 static unsigned long n47_dial_dim(unsigned long rgb)
 {
     return ((rgb & 0xfcfcfcUL)>>2);
@@ -37,7 +37,7 @@ static int n47_dial_create(N47SportDial *d,lv_obj_t *parent,int size,int maximum
     lv_meter_indicator_t *arc;
     if(!d || !parent || size<100 || size>480 || maximum<4 || maximum>10000) return -1;
     d->maximum=maximum;
-    d->triangle=0; d->value=0; d->valid=0;
+    d->triangle=0; d->value=0; d->valid=0; d->target=0; d->from=0; d->elapsed=220;
     d->meter=lv_meter_create(parent);
     lv_obj_set_size(d->meter,size,size);
     lv_obj_set_style_bg_opa(d->meter,LV_OPA_TRANSP,0);
@@ -73,6 +73,29 @@ static void n47_dial_update(N47SportDial *d,int value,int valid)
     d->needle->opa=d->triangle?LV_OPA_TRANSP:LV_OPA_COVER;
     lv_obj_invalidate(d->meter);
 }
+/* Target updates and animation run on the renderer thread. Invalid readings
+ * hide immediately, and recovery begins at the first valid measurement. */
+static void n47_dial_target(N47SportDial *d,int value,int valid)
+{
+    if(!d || !d->meter) return;
+    if(value<0) value=0;
+    if(value>d->maximum) value=d->maximum;
+    if(!valid || !d->valid) {
+        d->target=d->from=value; d->elapsed=220;
+        n47_dial_update(d,value,valid);
+    } else if(value!=d->target) {
+        d->from=d->value; d->target=value; d->elapsed=0;
+    }
+}
+static void n47_dial_step(N47SportDial *d,unsigned elapsed)
+{
+    int delta;
+    if(!d || !d->valid || d->elapsed>=220) return;
+    d->elapsed+=elapsed>220?220:elapsed;
+    if(d->elapsed>220) d->elapsed=220;
+    delta=d->target-d->from;
+    n47_dial_update(d,d->from+delta*(int)d->elapsed/220,1);
+}
 static void n47_dial_triangle(N47SportDial *d,int enabled)
 {
     if(!d || !d->meter) return;
@@ -99,6 +122,7 @@ static int n47_dial_limit(N47SportDial *d,int maximum)
     lv_meter_set_indicator_end_value(d->meter,d->shade,maximum);
     lv_meter_set_indicator_end_value(d->meter,d->rim,maximum);
     n47_dial_update(d,d->value,d->valid);
+    d->target=d->from=d->value; d->elapsed=220;
     return 0;
 }
 #endif

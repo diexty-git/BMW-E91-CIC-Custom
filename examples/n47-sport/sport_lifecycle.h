@@ -34,6 +34,7 @@ static int n47_lifecycle_step(N47SportLifecycle *a,unsigned elapsed)
 {
     if(!a || !a->live) return -1;
     if(n47_shell_refresh(&a->shell)<0) return -1;
+    n47_panel_step(&a->shell.sport.panel,elapsed);
     return n47_display_step(&a->display,elapsed);
 }
 /* Returns 1 while diagnostic cancellation is pending; retry from owner loop.

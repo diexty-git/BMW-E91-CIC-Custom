@@ -536,6 +536,16 @@ int main(void)
         key.pressed=0;
         assert(n47_input_key(&panel,&input,&key)==N47_INPUT_IGNORED);
         n47_panel_page(&panel,0);
+        n47_panel_update(&panel,10,1,20,1);
+        n47_panel_update(&panel,110,1,220,1);
+        assert(panel.power.value==10 && panel.torque.value==20);
+        n47_panel_step(&panel,110);
+        assert(panel.power.value==60 && panel.torque.value==120);
+        n47_panel_step(&panel,110);
+        assert(panel.power.value==110 && panel.torque.value==220);
+        n47_panel_update(&panel,0,0,0,0);
+        n47_panel_step(&panel,220);
+        assert(!panel.power.valid && !panel.torque.valid);
         n47_panel_update(&panel,42,1,119,1);
         assert(panel.power.value==42 && panel.torque.value==119);
         assert(!strcmp(lv_label_get_text(panel.power_text),"42 PS"));
