@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compila y ejecuta los tests host (gcc nativo, C89 estricto). No toca el vehículo."""
+import argparse
 import pathlib
 import subprocess
 import sys
@@ -34,10 +35,14 @@ FLAGS = ["-std=c89", "-pedantic", "-Wall", "-Wextra", "-Werror", "-O1",
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host-only", action="store_true",
+                        help="Omit exported-SDK documentation check (requires SH4 build); all runnable host tests remain enabled.")
+    args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     rc = 0
     for name, srcs in TESTS.items():
-        exe = OUT / (name + ".exe")
+        exe = OUT / (name + (".exe" if os.name == "nt" else ""))
         extra = ["-std=gnu99"] if name in ("test_gfx_qnx", "test_gfx_sdk") else []
         if name == "test_routes":
             extra = ["-DCF_ROUTES"]
@@ -69,7 +74,12 @@ def main() -> int:
         rc = 1
     if subprocess.call([sys.executable, str(ROOT / 'tests/host/test_lvgl_sdk.py')]) != 0:
         rc = 1
-    for name in ('test_sdk_export.py','test_agent_sdk.py','test_agent_sdk_lifecycle.py','test_sdk_docs.py'):
+    sdk_tests = ['test_sdk_export.py','test_agent_sdk.py','test_agent_sdk_lifecycle.py']
+    if args.host_only:
+        print('HOST ONLY: exported SDK documentation check deferred until SH4 build', flush=True)
+    else:
+        sdk_tests.append('test_sdk_docs.py')
+    for name in sdk_tests:
         if subprocess.call([sys.executable,str(ROOT/'tests/host'/name)]) != 0:rc=1
     sdk=ROOT/'out/sdk';platform='windows' if os.name=='nt' else 'linux'
     lib=sdk/'lib'/platform

@@ -97,3 +97,9 @@ A worker source must honor the monotonic open (3 s) and sample (1 s)
 deadlines and cancellation. The worker discards late successful returns,
 clears the mailbox and closes the source. It cannot forcibly interrupt an
 uncooperative callback; target sources must implement bounded I/O.
+
+
+For compound torque, the full measurement interval is retained (oldest
+constituent timestamp and span to newest constituent). The 500 ms window
+must cover RPM and both torque inputs, including across a 32-bit clock wrap.
+Torque may remain valid when estimated power is unavailable.

@@ -16,14 +16,19 @@ REGISTRY = bytes([0, 20, 2, 0xdb, 0, 0, 2, 0, 10, 1, 12, 0, 0, 0, 6, 0xf7, 0, 0,
 
 
 def recv_frame(c):
-    h = b''
-    while len(h) < 4:
-        h += c.recv(4 - len(h))
+    def exact(size):
+        data = bytearray()
+        while len(data) < size:
+            part = c.recv(size - len(data))
+            if not part:
+                raise EOFError('mock peer disconnected')
+            data.extend(part)
+        return bytes(data)
+    h = exact(4)
     n = h[0] << 8 | h[1]
-    b = h
-    while len(b) < n:
-        b += c.recv(n - len(b))
-    return b
+    if n < len(h):
+        raise ValueError('invalid mock frame length')
+    return h + exact(n - len(h))
 
 
 def serve(srv, log, script):

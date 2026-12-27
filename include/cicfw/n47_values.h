@@ -14,6 +14,8 @@ typedef struct {
     double value;
     cicfw_u32 updated;
     unsigned valid;
+    /* Oldest constituent at updated; zero span for direct readings. */
+    cicfw_u32 span_ms;
 } CicFwN47Value;
 typedef struct {
     CicFwN47Value signal[N47_SIGNAL_COUNT];
@@ -24,8 +26,10 @@ typedef struct {
 static unsigned cicfw_n47_value_status(const CicFwN47Value *v,cicfw_u32 now,
                                         cicfw_u32 max_age)
 {
-    if (!v || !v->valid) return N47_MISSING;
-    return (cicfw_u32)(now-v->updated)>=max_age ? N47_STALE : N47_VALID;
+    cicfw_u32 elapsed;
+    if (!v || !v->valid || v->span_ms>500u) return N47_MISSING;
+    elapsed=(cicfw_u32)(now-v->updated);
+    return elapsed>=max_age || elapsed<v->span_ms ? N47_STALE : N47_VALID;
 }
 static void cicfw_n47_values_invalidate(CicFwN47Values *v)
 {

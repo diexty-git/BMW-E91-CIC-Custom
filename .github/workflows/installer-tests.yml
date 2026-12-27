@@ -36,6 +36,8 @@ jobs:
           python3 tools/build_ui.py --host
           gcc -std=gnu99 -Wall -Wextra -Werror -Iout/sdk/include -Iinclude tests/host/test_n47_sport.c out/sdk/lib/linux/libcicfw-ui.so.1 out/sdk/lib/linux/libcicfw-lvgl8.so.1 -pthread -lm -o out/test_n47_sport
           LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/test_n47_sport
+      - name: Complete host-only regression suite
+        run: python3 tools/run_host_tests.py --host-only
       - name: Render simulated Sport Displays drive
         run: |
           mkdir -p out/n47-preview

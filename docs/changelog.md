@@ -2,6 +2,9 @@
 
 ## Unreleased — installer safety
 
+- Preserve the full constituent timestamp span of compound OBD torque and require both endpoints to align with RPM for estimated power; a valid torque need not imply valid power.
+- Fix Linux host MOIP executable naming and the fake graphics provider initializer; add explicit host-only suite mode, with the full exported SDK documentation check deferred until an actual SDK is built.
+
 - Reject late data source callbacks even if they report success; close the source and clear the telemetry mailbox. Sources remain responsible for bounded cooperative cancellation.
 
 - Add a review-only N47 SH4 archive recipe with explicit noninstallable metadata, validated ELF dependencies and SHA-256 linkage to the exact built SDK libraries. No SDK libraries or installation scripts included.

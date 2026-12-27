@@ -25,7 +25,7 @@ static int open_gfx(void **p,int *w,int *h){if(getenv("CFW_GFX_TEST_OPEN_FAIL"))
 static int present(void *p,const unsigned char *b,unsigned s){static int once;(void)p;(void)b;(void)s;if(!once++){record('P');}return 0;}
 static int close_gfx(void *p){(void)p;record('C');return 0;}
 static int restore(void){record('R');return 0;}
-static const CicFwGfxV1 gfx={1,sizeof(CicFwGfxV1),open_gfx,present,close_gfx,restore};
+static const CicFwGfxV1 gfx={1,sizeof(CicFwGfxV1),open_gfx,present,close_gfx,restore,NULL};
 const CicFwGfxV1 *cicfw_gfx_query(void){return &gfx;}
 '''
 HARNESS = r'''

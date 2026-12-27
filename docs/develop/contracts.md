@@ -194,3 +194,13 @@ press: load/validate/attach and then explicit open(context). Later presses
 call open on the same instance; they do not repeat attach. If there was no
 file or dlopen failed, a retry is allowed. A loaded incompatible ELF requires
 a restart. The runtime does not depend on receiving a focus event prior to its loading.
+
+
+## Experimental N47 in-memory readings
+
+The internal N47 source model is compiled from `cicfw/n47_values.h`.
+Zero-initialize all readings. A direct signal has `span_ms = 0`; a compound
+reading records the oldest constituent in `updated` and the interval to
+its newest constituent in `span_ms` (0–500 ms). Freshness is measured from
+the oldest input; a later constituent must not be in the future. This
+structure is not an exported module ABI, persistent format, or wire format.

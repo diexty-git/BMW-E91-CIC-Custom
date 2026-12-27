@@ -5,7 +5,7 @@
 
 static void set(CicFwN47Values *v,unsigned id,double value,cicfw_u32 ms)
 {
-    v->signal[id].value=value;v->signal[id].updated=ms;v->signal[id].valid=1;
+    v->signal[id].value=value;v->signal[id].updated=ms;v->signal[id].valid=1;v->signal[id].span_ms=0;
 }
 static void near(double got,double want)
 {
@@ -58,6 +58,17 @@ int main(void)
     assert(!cicfw_n47_gauge_boost(&v,601,1500,&bar));
     set(&v,N47_RPM,3000,0xffffff00u);
     set(&v,N47_TORQUE_NM,350,0x10u);
+    cicfw_n47_display_capture(&v,0x20u,1500,&d);
+    assert(d.power_valid);
+    v.signal[N47_TORQUE_NM].span_ms=300;
+    cicfw_n47_display_capture(&v,0x200u,1500,&d);
+    assert(!d.power_valid && d.status[N47_TORQUE_NM]==N47_VALID);
+    cicfw_n47_display_capture(&v,0x20u,1500,&d);
+    assert(!d.power_valid && d.status[N47_TORQUE_NM]==N47_STALE);
+    v.signal[N47_TORQUE_NM].span_ms=501;
+    cicfw_n47_display_capture(&v,0x200u,1500,&d);
+    assert(!d.power_valid && d.status[N47_TORQUE_NM]==N47_MISSING);
+    v.signal[N47_TORQUE_NM].span_ms=0;
     cicfw_n47_display_capture(&v,0x20u,1500,&d);
     assert(d.power_valid);
     near(d.kw,350.0*3000.0*2.0*acos(-1.0)/60.0/1000.0);

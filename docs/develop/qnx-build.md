@@ -28,6 +28,12 @@ python tools/build_gfx.py
 python tools/build.py
 ```
 
+For Linux host validation without a complete SH4 SDK, use
+`python tools/run_host_tests.py --host-only` after building the host UI.
+This still runs the host graphics, mock MOIP and lifecycle suites; it
+explicitly defers only the exported SDK documentation check. The default
+(non-host-only) suite still requires the complete SDK to be exported.
+
 Check the build output and out/receipt.txt. Do not use packages from a failed or incomplete build. No build step should deploy to a vehicle.
 
 ## Separate diagnostic package

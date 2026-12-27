@@ -47,6 +47,16 @@ int main(void)
     n47_obd_init(&o,0x7e8);
     assert(feed(&o,0xffffff00u,0x62,225,0,3)==1);
     assert(feed(&o,0x10,0x63,1,94,4)==1 && o.values.signal[N47_TORQUE_NM].valid);
+    /* Torque can be valid while RPM is too far from its newer constituent. */
+    n47_obd_init(&o,0x7e8);
+    assert(feed(&o,0,0x0c,0x2e,0xe0,4)==1);
+    assert(feed(&o,500,0x62,225,0,3)==1);
+    assert(feed(&o,1000,0x63,1,94,4)==1);
+    cicfw_n47_display_capture(&o.values,1000,1500,&d);
+    assert(d.status[N47_TORQUE_NM]==N47_VALID && !d.power_valid);
+    assert(feed(&o,1000,0x0c,0x2e,0xe0,4)==1);
+    cicfw_n47_display_capture(&o.values,1000,1500,&d);
+    assert(d.power_valid);
     f=tmpfile();assert(f);fputs("0 7E8 010C 410C2EE0\n40 7E8 0105 410580 extra\n",f);rewind(f);
     assert(n47_replay_read(f,&ms,&src,req,reply,&len)==1 && ms==0 && src==0x7e8 && len==4);
     assert(n47_replay_read(f,&ms,&src,req,reply,&len)==-1);fclose(f);

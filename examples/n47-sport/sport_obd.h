@@ -14,20 +14,24 @@ static void n47_obd_init(N47Obd *o,cicfw_u32 source)
     memset(o,0,sizeof *o);o->source=source;
 }
 static void n47_obd_set(CicFwN47Value *v,cicfw_u32 now,double x)
-{v->value=x;v->updated=now;v->valid=1;}
+{v->value=x;v->updated=now;v->valid=1;v->span_ms=0;}
 static void n47_obd_torque(N47Obd *o,cicfw_u32 now)
 {
     CicFwN47Value *p=&o->actual_percent,*r=&o->reference_nm;
     CicFwN47Value *t=&o->values.signal[N47_TORQUE_NM];
     double nm;
+    cicfw_u32 pa,ra;
     t->valid=0;
     if(cicfw_n47_value_status(p,now,1500u)!=N47_VALID ||
        cicfw_n47_value_status(r,now,1500u)!=N47_VALID ||
        !n47_pair_close(p->updated,r->updated))return;
     nm=p->value*r->value/100.0;
     /* Current sport gauges show positive driving torque only. */
-    if(nm>=0 && nm<=1000 && r->value>0 && r->value<=1000)
-        n47_obd_set(t,(cicfw_u32)(now-p->updated)>(cicfw_u32)(now-r->updated)?p->updated:r->updated,nm);
+    if(nm>=0 && nm<=1000 && r->value>0 && r->value<=1000){
+        pa=(cicfw_u32)(now-p->updated);ra=(cicfw_u32)(now-r->updated);
+        n47_obd_set(t,pa>ra?p->updated:r->updated,nm);
+        t->span_ms=pa>ra?pa-ra:ra-pa;
+    }
 }
 /* 1 accepted, 0 unsupported PID, -1 malformed / wrong source / out of order.
  * Never map a demanded-torque PID or use a cached value from another ECU. */
