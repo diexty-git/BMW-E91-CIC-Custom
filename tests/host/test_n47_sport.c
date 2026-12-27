@@ -38,6 +38,26 @@ static unsigned mock_identify(int (*cancel)(void *),void *ctx,CicFwDiagFrame *f)
     memset(f,0,sizeof *f);
     return 42;
 }
+typedef struct { unsigned opens,reads,closes; cicfw_u32 first,second; int fail; } MockData;
+static int data_open(void *p,int (*cancel)(void *),void *ctx,cicfw_u32 deadline)
+{
+    MockData *m=p;(void)deadline;m->opens++;return cancel(ctx)?-1:0;
+}
+static int data_sample(void *p,int (*cancel)(void *),void *ctx,cicfw_u32 deadline,CicFwN47Values *v)
+{
+    MockData *m=p;cicfw_u32 now;
+    (void)deadline;
+    if(cancel(ctx) || n47_data_clock(&now))return -1;
+    ++m->reads;
+    if(m->reads==1)m->first=now;
+    else {m->second=now;if(m->fail)return -1;}
+    memset(v,0,sizeof *v);
+    v->signal[N47_RPM].valid=v->signal[N47_TORQUE_NM].valid=1;
+    v->signal[N47_RPM].updated=v->signal[N47_TORQUE_NM].updated=now;
+    v->signal[N47_RPM].value=3000;v->signal[N47_TORQUE_NM].value=350;
+    return 1;
+}
+static void data_close(void *p){((MockData *)p)->closes++;}
 static unsigned pointer_pixels;
 static void test_flush(lv_disp_drv_t *drv,const lv_area_t *area,lv_color_t *pixels)
 {
@@ -264,6 +284,58 @@ int main(void)
         gfx_w=1280;
         assert(n47_lifecycle_open(&app,&api,dir,mock_identify)==0);
         assert(n47_lifecycle_step(&app,50)==0);
+        {
+            const N47DataOps ops={data_open,data_sample,data_close};
+            MockData m={0};unsigned tries;
+            N47DiagJob blocked;
+            m.fail=1;
+            assert(!n47_lifecycle_start_data(&app,&ops,&m));
+            assert(n47_lifecycle_start_data(&app,&ops,&m)==-1);
+            assert(n47_diag_exclusive_start(&blocked,mock_identify)==-1);
+            for(tries=0;tries<2000 && !app.shell.sport.panel.power.valid;tries++){
+                usleep(1000);assert(!n47_lifecycle_step(&app,1));
+            }
+            assert(app.shell.sport.panel.power.valid);
+            for(tries=0;tries<2500 && app.data_active;tries++){
+                usleep(1000);assert(!n47_lifecycle_step(&app,20));
+            }
+            assert(!app.data_active && !app.shell.sport.panel.power.valid);
+            assert(!strcmp(lv_label_get_text(app.data_status),"DATA SOURCE UNAVAILABLE"));
+            assert(m.opens==1 && m.reads==2 && m.closes==1);
+            assert((cicfw_u32)(m.second-m.first)>=1000u);
+            memset(&m,0,sizeof m);
+            assert(!n47_lifecycle_start_data(&app,&ops,&m));
+            for(tries=0;tries<2000 && !app.shell.sport.panel.power.valid;tries++){
+                usleep(1000);assert(!n47_lifecycle_step(&app,1));
+            }
+            assert(app.shell.sport.panel.power.valid);
+            key.key=CICFW_KEY_DOWN;
+            assert(n47_lifecycle_key(&app,&key)==N47_APP_HANDLED);
+            assert(!app.shell.sport.panel.power.valid);
+            assert(n47_lifecycle_start_data(&app,&ops,&m)==-1);
+            for(tries=0;tries<2000 && app.data_active;tries++){
+                usleep(1000);assert(!n47_lifecycle_step(&app,1));
+            }
+            assert(!app.data_active && m.closes==1);
+            key.key=CICFW_KEY_BACK;
+            assert(n47_lifecycle_key(&app,&key)==N47_APP_HANDLED);
+            assert(!app.shell.diag.view.root);
+            memset(&m,0,sizeof m);
+            assert(!n47_lifecycle_start_data(&app,&ops,&m));
+            for(tries=0;tries<2000 && !app.shell.sport.panel.power.valid;tries++){
+                usleep(1000);assert(!n47_lifecycle_step(&app,1));
+            }
+            assert(app.shell.sport.panel.power.valid);
+            for(tries=0;tries<2000;tries++){
+                int rc=n47_lifecycle_close(&app);
+                assert(rc>=0);
+                if(!rc)break;
+                usleep(1000);
+            }
+            assert(!app.live && m.closes==1);
+            assert(!n47_lifecycle_open(&app,&api,dir,mock_identify));
+            assert(!strcmp(lv_label_get_text(app.data_status),"NO DATA SOURCE"));
+        }
         key.key=CICFW_KEY_DOWN;
         assert(n47_lifecycle_key(&app,&key)==N47_APP_HANDLED);
         key.key=CICFW_KEY_PUSH;

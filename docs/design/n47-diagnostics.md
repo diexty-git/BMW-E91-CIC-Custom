@@ -62,3 +62,18 @@ for estimated power. Unsupported, invalid and stale values are not substituted.
 Standard support varies by ECU; neither PID support nor this exact DDE has
 been confirmed on the target car. The candidate CIC request policy remains
 identity-only until the variant and actual response layout are established.
+
+
+## Renderer data source lifecycle
+
+The private N47DataOps adapter accepts a validated decoded snapshot from a
+cooperative source on its own thread. The renderer starts it explicitly,
+acquires the same process-local gate used for identity jobs, and samples
+at most once per second. A source must bound open/sample operations by the
+provided monotonic deadlines, check cancellation, clean up a failed open and
+close its transport without blocking indefinitely. A failed sample clears
+the mailbox and ends the job. Opening the diagnostic view or exiting
+Sport Displays cancels the source; the controller joins only after completion.
+The renderer uses that mailbox for freshness and needle animation; until a
+source is configured it displays NO DATA SOURCE. There is no automatic start,
+car polling, real DDE adapter or coordination with other CIC processes.

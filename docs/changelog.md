@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Integrate the decoded-data mailbox with the renderer lifecycle. Explicit, cooperative worker sources share the process-local identity gate, sample at most once per second, clear readings on failure and stop before the display is destroyed. No DDE source is configured by the target executable.
+
 - Add Linux-only offline OBD Mode 01 replay into the Sport Displays telemetry mailbox, with strict ECU, PID, payload and timestamp checks. Standard actual-percent and reference torque must be fresh and paired; missing or stale samples hide their gauges. No change to the CIC identity-only diagnostic policy.
 - Sport Displays host preview now shows simulated drive frames and interpolated gauge pointers; the source is explicitly labelled and estimated power is distinguished from measured torque.
 
