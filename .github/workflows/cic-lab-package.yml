@@ -1,0 +1,115 @@
+name: CIC Lab portable Windows package
+on:
+  workflow_run:
+    workflows: ["CIC Lab Windows x64 native emulator"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'diexty-git/BMW-E91-CIC-Custom'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: cic-lab-windows-host-${{ github.event.workflow_run.head_sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: host
+      - uses: actions/download-artifact@v4
+        with:
+          name: cic-lab-windows-source-${{ github.event.workflow_run.head_sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: corresponding-source
+      - uses: actions/download-artifact@v4
+        with:
+          name: cic-lab-upstream-source-${{ github.event.workflow_run.head_sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: upstream
+      - name: Assemble portable runtime and full engine source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path package, delivery | Out-Null
+          foreach ($line in Get-Content upstream/SHA256SUMS) {
+            $p = $line.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
+            if ((Get-FileHash (Join-Path upstream $p[1]) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $p[0]) { throw 'Upstream archive mismatch' }
+          }
+          foreach ($line in Get-Content host/host-receipts/sha256.txt) {
+            $p = $line.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
+            if ((Get-FileHash (Join-Path host $p[1]) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $p[0]) { throw 'Runtime checksum mismatch' }
+          }
+          Expand-Archive upstream/IDEmu-windows-source.zip package/engine
+          Copy-Item host/bin package/engine/bin -Recurse -Force
+          Copy-Item host/python,host/host-receipts,host/third-party package -Recurse
+          Copy-Item corresponding-source package/source -Recurse
+          Copy-Item tools/cic_lab package/cic_lab -Recurse
+          Copy-Item tools/check_idemu_inputs.py,tools/check_idemu_host.py package/
+          Copy-Item docs/design/cic-lab.md package/PROJECT-DESIGN.md
+          Set-Content package/BUILD-COMMIT.txt (git rev-parse HEAD)
+          @'
+          @echo off
+          setlocal
+          chcp 65001 >nul
+          cd /d "%~dp0"
+          "%~dp0python\python.exe" -X utf8 -m cic_lab.server --engine "%~dp0engine" --work "%~dp0private-work" %*
+          pause
+          '@ | Set-Content package/START_CIC_LAB.bat -Encoding ASCII
+          @'
+          # CIC Lab — Windows x64
+          1. Распакуйте весь архив, например в E:\CIC-Lab.
+          2. Запустите START_CIC_LAB.bat. Ubuntu, WSL и Python устанавливать не нужно.
+          3. Откроется http://127.0.0.1:8767/. Укажите папку с вашими двумя SWFL 008_090_002.
+          4. Нажмите «Подготовить», дождитесь «Готово», затем «Запустить».
+          5. Отчёт об ошибке сохраняется локально. Плагины принимаются только для проверки.
+          6. Для остановки нажмите «Остановить». Закройте консоль Ctrl+C.
+          Файлы прошивки, ключи и данные автомобиля в архив не включены. Не используйте для записи на физический CIC.
+          Windows-проверка без прошивки не подтверждает реальную загрузку HMI. Не публикуйте private-work или необработанные отчёты.
+          '@ | Set-Content package/README-RU.txt -Encoding UTF8
+          git archive --format=zip --output=package/source/CIC-Lab-project-source.zip HEAD tools/cic_lab tools/check_idemu_inputs.py tools/check_idemu_host.py tools/build_idemu_sh4_windows.sh tests/host/test_cic_lab.py docs/design/cic-lab.md .github/workflows/idemu-sh4-windows.yml .github/workflows/cic-lab-tests.yml
+          if ($LASTEXITCODE -ne 0) { throw 'Project source archive failed' }
+      - name: Start portable local UI outside installed toolchains
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path package).Path
+          $python = Join-Path $root 'python/python.exe'
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          $work = Join-Path $env:RUNNER_TEMP 'cic-lab-synthetic'
+          $p = Start-Process -FilePath $python -ArgumentList "-X utf8 -m cic_lab.server --engine ""$root\engine"" --work ""$work"" --port 18767 --no-browser --headless" -WorkingDirectory $root -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\lab-stdout.txt" -RedirectStandardError "$env:RUNNER_TEMP\lab-stderr.txt"
+          try {
+            $ready = $false
+            for ($n=0; $n -lt 30; $n++) {
+              try {
+                $status = Invoke-RestMethod 'http://127.0.0.1:18767/api/status' -TimeoutSec 2
+                if ($status.state -eq 'idle') { $ready = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (-not $ready) { Get-Content "$env:RUNNER_TEMP\lab-stderr.txt"; throw 'Portable Lab failed to start' }
+            $ui = Invoke-WebRequest 'http://127.0.0.1:18767/'
+            if ($ui.Content -notmatch 'CIC Lab' -or $ui.Content -match '__LAB_TOKEN__') { throw 'UI or session token missing' }
+            $status | ConvertTo-Json -Depth 10 | Set-Content package/host-receipts/portable-ui.json
+          } finally { if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
+      - name: Archive portable package
+        shell: pwsh
+        run: |
+          & package/python/python.exe -X utf8 -c "import shutil; shutil.make_archive('delivery/CIC_Lab_Windows_x64','zip','package')"
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP creation failed' }
+          $hash = (Get-FileHash delivery/CIC_Lab_Windows_x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content delivery/SHA256SUMS "$hash  CIC_Lab_Windows_x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CIC_Lab_Windows_x64
+          path: delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
