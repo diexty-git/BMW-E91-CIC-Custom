@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add a separate, noninstallable compiler experiment using the clean-room SH4 QNX-target GCC image. The hosted job compiles the N47 calculation test, verifies its ELF and dependencies, records the resolved image digest, and never executes or publishes the target binary.
+
 - Add an offline validator for existing experimental N47 candidate identity reports; report only structural status, response size and fingerprint, without inferring an ECU variant, exposing the raw response or enabling diagnostics.
 
 - Preserve the full constituent timestamp span of compound OBD torque and require both endpoints to align with RPM for estimated power; a valid torque need not imply valid power.

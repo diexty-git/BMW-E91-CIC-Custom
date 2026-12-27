@@ -1,0 +1,56 @@
+name: N47 experimental SH4 compiler probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/n47-alt-compiler.yml'
+      - 'tools/check_n47_alt_probe.py'
+      - 'tools/build_n47_bench_bundle.py'
+      - 'tools/check_elf.py'
+      - 'include/cicfw/n47_*.h'
+      - 'tests/host/test_n47_math.c'
+      - 'tests/host/test_n47_alt_probe.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository == 'diexty-git/BMW-E91-CIC-Custom' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate review receipt parser
+        run: python3 -m unittest discover -s tests/host -p test_n47_alt_probe.py -v
+      - name: Resolve image by digest and cross-compile only the N47 math test
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=ghcr.io/ubis/qnx6-sh4-toolchain:latest
+          docker pull "$tag"
+          image="$(docker image inspect --format '{{index .RepoDigests 0}}' "$tag")"
+          [[ "$image" =~ ^ghcr\.io/ubis/qnx6-sh4-toolchain@sha256:[a-f0-9]{64}$ ]]
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/src/include" "$stage/out" out/n47-alt-review
+          cp -R include/cicfw "$stage/src/include/"
+          cp tests/host/test_n47_math.c "$stage/src/"
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --pids-limit 128 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=128m --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$stage/src,target=/src,readonly" \
+            --mount "type=bind,source=$stage/out,target=/out" \
+            --workdir /src "$image" qnx6-sh4-gcc -std=gnu99 -Wall -Wextra -Werror \
+              -m4 -ml -O2 -Wl,--hash-style=sysv -I/src/include /src/test_n47_math.c \
+              -lm -o /out/probe
+          python3 tools/check_n47_alt_probe.py "$stage/out/probe" "$image" > out/n47-alt-review/receipt.json
+          cat out/n47-alt-review/receipt.json
+          # Never execute, install, or upload the target binary.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: n47-experimental-compiler-receipt-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: out/n47-alt-review/receipt.json

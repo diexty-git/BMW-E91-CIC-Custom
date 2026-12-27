@@ -95,3 +95,24 @@ firmware, renderer exit/cleanup, graphics restoration and the existing
 plugins have been checked. A missing recovery capability, unresolved child
 or failed restoration is a stop condition; do not retry activation. Keep
 the review archive separate from all installation media.
+
+
+## Experimental alternate compiler (not the supported QNX SDK)
+
+The hosted `N47 experimental SH4 compiler probe` workflow evaluates the
+independent [qnx6-sh4-toolchain](https://github.com/ubis/qnx6-sh4-toolchain)
+GCC 13.5 environment. It uses a clean-room sysroot with link stubs rather
+than the official QNX SDK. The discovery job resolves the public image
+tag to its digest, runs the compiler in a restricted container, builds
+only the existing N47 mathematical regression source, checks ELF metadata
+and emits a JSON receipt. It does not execute or upload the target binary,
+build CFW, generate a USB package, or validate the CIC ABI at runtime.
+The official GCC 3.3.5 release build remains unchanged.
+
+Upstream CFW also documents a different isolated `type=app` ABI:
+[isolated apps](https://github.com/josemalm32/cic-plugin-framework/blob/main/docs/develop/apps.md).
+Its modern SH4 GCC compiles a dependency-free app library that needs the
+matching QNX-built `cicfw-app` host and supervisor. That host is not
+present in this fork's current runtime. Do not mix the app ABI with the
+existing native plugin API or assume a successful compiler probe permits
+the use of arbitrary modern toolchain binaries on CIC.
