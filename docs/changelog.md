@@ -2,6 +2,9 @@
 
 ## Unreleased — installer safety
 
+- Add Linux-only offline OBD Mode 01 replay into the Sport Displays telemetry mailbox, with strict ECU, PID, payload and timestamp checks. Standard actual-percent and reference torque must be fresh and paired; missing or stale samples hide their gauges. No change to the CIC identity-only diagnostic policy.
+- Sport Displays host preview now shows simulated drive frames and interpolated gauge pointers; the source is explicitly labelled and estimated power is distinguished from measured torque.
+
 - Add worker-only native launch adapter using optional IPC spawn callback, bounded path and close-on-exec endpoints. Host mock fork test does not verify QNX descriptor mapping; module registration remains pending.
 
 - Add optional tail callback spawn_logged_ipc to native host ABI, forwarding explicit IPC mapping through runtime. Existing callbacks unchanged; target SDK validation pending.

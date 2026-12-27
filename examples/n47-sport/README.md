@@ -32,3 +32,18 @@ Render simulated Sport Displays drive в installer-tests.yml.
 Давление в топливной рампе остаётся неизвестным. Проверка пролистывает
 страницы и выходит с помощью событий iDrive. Целевая сборка и доступ
 к DDE не включают симуляцию.
+
+
+## Воспроизведение записей OBD
+
+После сборки host_preview можно открыть нормализованный текстовый журнал
+одного ECU, например:
+
+```sh
+LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/n47-preview/preview out/n47-preview tests/fixtures/n47-obd-synthetic.txt 7E8
+```
+
+Формат строк и перечень PID в docs/design/n47-diagnostics.md.
+Пример содержит синтетические ответы; изображения obd-replay.ppm и
+obd-stale.ppm показывают воспроизведение и исчезновение устаревших данных.
+Доступ к автомобилю и передача диагностических команд не выполняются.

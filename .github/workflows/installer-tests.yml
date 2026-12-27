@@ -33,6 +33,10 @@ jobs:
           mkdir -p out/n47-preview
           gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iout/sdk/include -Iinclude examples/n47-sport/host_preview.c out/sdk/lib/linux/libcicfw-ui.so.1 out/sdk/lib/linux/libcicfw-lvgl8.so.1 -pthread -lm -o out/n47-preview/preview
           LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/n47-preview/preview out/n47-preview
+          gcc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -Iinclude tests/host/test_n47_obd.c -o out/test_n47_obd
+          out/test_n47_obd
+          LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/n47-preview/preview out/n47-preview tests/fixtures/n47-obd-synthetic.txt 7E8
+          if LD_LIBRARY_PATH="$PWD/out/sdk/lib/linux" out/n47-preview/preview out/n47-preview tests/fixtures/n47-obd-synthetic.txt 7E9; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: N47-sport-simulated-frames

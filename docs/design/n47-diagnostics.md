@@ -34,3 +34,31 @@ Initial experimental polling: at most one outstanding request, at most one reque
 ## Acceptance
 
 Host tests for request policy, malformed responses, missing data and stale values; SH4 build; bench verification; stationary vehicle verification against a trusted tool. No in-motion testing by the driver. This document defines a proposed design, not an implemented or validated N47 plugin.
+
+
+## Offline OBD capture preview
+
+The Linux host preview accepts reassembled standard SAE J1979 Mode 01
+request/response pairs from an explicitly selected ECU. It does not send
+requests, accept raw CAN framing or establish the CIC-to-DDE route. See
+[standard PID reference](https://www.csselectronics.com/pages/obd2-pid-table-on-board-diagnostics-j1979).
+A capture is a plain text file with four fields per line: elapsed milliseconds
+(decimal, 0–60000), ECU response address (hex), request bytes (hex) and response
+bytes (hex). All rows must use the selected ECU and be monotonic. The bundled
+test fixture is synthetic.
+
+| Value | Mode 01 PID |
+|---|---|
+| RPM | 0C |
+| Coolant, oil, intake air | 05, 5C, 0F |
+| Absolute MAP, ambient pressure | 0B, 33 |
+| Speed, control module voltage, fuel rate | 0D, 42, 5E |
+| Actual torque percent and reference torque | 62, 63 |
+
+Torque is derived only from a fresh actual-percent/reference pair from the
+same ECU, within 500 ms. Requested torque (61) is ignored. Negative torque
+is not displayed by these positive-only gauges. RPM and torque are then paired
+for estimated power. Unsupported, invalid and stale values are not substituted.
+Standard support varies by ECU; neither PID support nor this exact DDE has
+been confirmed on the target car. The candidate CIC request policy remains
+identity-only until the variant and actual response layout are established.

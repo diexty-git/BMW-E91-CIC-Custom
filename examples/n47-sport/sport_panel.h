@@ -57,7 +57,7 @@ static int n47_panel_create(N47SportPanel *p,lv_obj_t *parent,unsigned theme)
     lv_obj_set_pos(label,24,12);
     label=lv_label_create(p->root);
     p->power_title=label;
-    lv_label_set_text(label,"Power (PS)");
+    lv_label_set_text(label,"Estimated power (PS)");
     lv_obj_set_style_text_font(label,&lv_font_montserrat_20,0);
     lv_obj_set_style_text_color(label,lv_color_hex(0xffffff),0);
     lv_obj_set_pos(label,255,405);
