@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 from build_n47_bench_bundle import read_elf
+from check_elf import Elf, EM_SH
 
 IMAGE_REF = re.compile(r'ghcr\.io/ubis/qnx6-sh4-toolchain@sha256:[0-9a-f]{64}')
 ALLOWED = {'libc.so.2', 'libm.so.2'}
@@ -32,9 +33,28 @@ def inspect(binary, image):
     }
 
 
+def inspect_object(binary):
+    path = Path(binary)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('Expected regular compiler object')
+    e = Elf(path)
+    if (e.cls, e.endian, e.machine, e.type) != (1, 1, EM_SH, 1):
+        raise ValueError('Expected ELF32 LE SH relocatable object')
+    text = e.section('.text')
+    if not text or not text[5]:
+        raise ValueError('Missing object code section')
+    return {'name': path.name, 'elf': 'ELF32 little-endian SH ET_REL',
+            'sha256': hashlib.sha256(e.d).hexdigest(), 'text_bytes': text[5]}
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary', type=Path)
     parser.add_argument('image')
+    parser.add_argument('--object', type=Path, action='append', default=[])
     args = parser.parse_args()
-    print(json.dumps(inspect(args.binary, args.image), sort_keys=True, indent=2))
+    report = inspect(args.binary, args.image)
+    if args.object:
+        report['compile_only_objects'] = [inspect_object(path) for path in args.object]
+        report['renderer_linked'] = False
+    print(json.dumps(report, sort_keys=True, indent=2))

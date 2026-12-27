@@ -102,10 +102,12 @@ the review archive separate from all installation media.
 The hosted `N47 experimental SH4 compiler probe` workflow evaluates the
 independent [qnx6-sh4-toolchain](https://github.com/ubis/qnx6-sh4-toolchain)
 GCC 13.5 environment. It uses a clean-room sysroot with link stubs rather
-than the official QNX SDK. The discovery job resolves the public image
-tag to its digest, runs the compiler in a restricted container, builds
-only the existing N47 mathematical regression source, checks ELF metadata
-and emits a JSON receipt. It does not execute or upload the target binary,
+than the official QNX SDK. The discovery job resolved the public image tag to a digest. The subsequent
+probe uses that pinned digest, runs the compiler in a restricted container,
+links the existing N47 mathematical regression source, and compiles the timed
+renderer and recovery sources to relocatable objects without linking them.
+It checks ELF metadata and emits a JSON receipt. It does not execute or upload
+target binaries or objects,
 build CFW, generate a USB package, or validate the CIC ABI at runtime.
 The official GCC 3.3.5 release build remains unchanged.
 

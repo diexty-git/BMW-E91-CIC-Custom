@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
-from check_n47_alt_probe import inspect
+from check_n47_alt_probe import inspect, inspect_object
 from test_n47_bench_bundle import synthetic_elf
 
 REF = 'ghcr.io/ubis/qnx6-sh4-toolchain@sha256:' + '1' * 64
@@ -34,6 +34,17 @@ class AltProbeTests(unittest.TestCase):
         self.binary.write_bytes(synthetic_elf(2, ['libc.so.2'], machine=3))
         with self.assertRaises(ValueError):
             inspect(self.binary, REF)
+
+    def test_object_metadata(self):
+        data = synthetic_elf(1, ['libc.so.2']).replace(b'.dynamic\0', b'.text\0\0\0\0')
+        self.binary.write_bytes(data)
+        self.assertEqual(inspect_object(self.binary)['elf'], 'ELF32 little-endian SH ET_REL')
+        self.binary.write_bytes(synthetic_elf(1, ['libc.so.2']))
+        with self.assertRaises(ValueError):
+            inspect_object(self.binary)
+        self.binary.write_bytes(synthetic_elf(2, ['libc.so.2']))
+        with self.assertRaises(ValueError):
+            inspect_object(self.binary)
 
     def test_wrong_libraries(self):
         for libs in (['libm.so.2'], ['libc.so.2', 'libunexpected.so']):

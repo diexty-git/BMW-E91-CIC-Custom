@@ -7,7 +7,11 @@ on:
       - 'tools/check_n47_alt_probe.py'
       - 'tools/build_n47_bench_bundle.py'
       - 'tools/check_elf.py'
-      - 'include/cicfw/n47_*.h'
+      - 'include/cicfw/**'
+      - 'examples/n47-sport/**'
+      - 'src/lvgl/**'
+      - 'src/ui/**'
+      - 'tools/lvgl.lock.json'
       - 'tests/host/test_n47_math.c'
       - 'tests/host/test_n47_alt_probe.py'
   workflow_dispatch:
@@ -24,28 +28,37 @@ jobs:
           persist-credentials: false
       - name: Validate review receipt parser
         run: python3 -m unittest discover -s tests/host -p test_n47_alt_probe.py -v
-      - name: Resolve image by digest and cross-compile only the N47 math test
+      - name: Prepare pinned LVGL and UI headers using the host SDK builder
+        run: python3 tools/build_ui.py --host
+      - name: Cross-compile calculation test and renderer objects using the pinned image
         shell: bash
         run: |
           set -euo pipefail
-          tag=ghcr.io/ubis/qnx6-sh4-toolchain:latest
-          docker pull "$tag"
-          image="$(docker image inspect --format '{{index .RepoDigests 0}}' "$tag")"
+          image=ghcr.io/ubis/qnx6-sh4-toolchain@sha256:64bb476702f5a3c26b3e022cee624b661b7855eb9254ba1f54ed4dcaa78e76e3
+          docker pull "$image"
           [[ "$image" =~ ^ghcr\.io/ubis/qnx6-sh4-toolchain@sha256:[a-f0-9]{64}$ ]]
           stage="$(mktemp -d)"
           trap 'rm -rf "$stage"' EXIT
-          mkdir -p "$stage/src/include" "$stage/out" out/n47-alt-review
+          mkdir -p "$stage/src" "$stage/out" out/n47-alt-review
+          cp -R out/sdk/include "$stage/src/"
           cp -R include/cicfw "$stage/src/include/"
+          cp -R examples/n47-sport "$stage/src/"
           cp tests/host/test_n47_math.c "$stage/src/"
-          docker run --rm --network none --read-only --cap-drop ALL \
+          run_cc() { docker run --rm --network none --read-only --cap-drop ALL \
             --security-opt no-new-privileges --pids-limit 128 \
             --tmpfs /tmp:rw,nosuid,nodev,size=128m --user "$(id -u):$(id -g)" \
             --mount "type=bind,source=$stage/src,target=/src,readonly" \
             --mount "type=bind,source=$stage/out,target=/out" \
-            --workdir /src "$image" qnx6-sh4-gcc -std=gnu99 -Wall -Wextra -Werror \
+            --workdir /src "$image" qnx6-sh4-gcc "$@"; }
+          run_cc -std=gnu99 -Wall -Wextra -Werror \
               -m4 -ml -O2 -Wl,--hash-style=sysv -I/src/include /src/test_n47_math.c \
               -lm -o /out/probe
-          python3 tools/check_n47_alt_probe.py "$stage/out/probe" "$image" > out/n47-alt-review/receipt.json
+          common=(-std=gnu99 -Wall -Wextra -Werror -Wno-unused-function -m4 -ml -Os -D_QNX_SOURCE
+            -DLV_CONF_INCLUDE_SIMPLE -I/src/include -I/src/include/lvgl)
+          run_cc "${common[@]}" -c /src/n47-sport/main.c -o /out/renderer.o
+          run_cc "${common[@]}" -c /src/n47-sport/recover.c -o /out/recovery.o
+          python3 tools/check_n47_alt_probe.py "$stage/out/probe" "$image" \
+            --object "$stage/out/renderer.o" --object "$stage/out/recovery.o" > out/n47-alt-review/receipt.json
           cat out/n47-alt-review/receipt.json
           # Never execute, install, or upload the target binary.
       - uses: actions/upload-artifact@v4
