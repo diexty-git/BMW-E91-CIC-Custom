@@ -22,7 +22,9 @@ jobs:
       - name: Installer safety mutation tests
         run: python3 tools/test_installer_mutations.py
       - name: N47 identity-only policy
-        run: python3 -m unittest discover -s tests/host -p test_n47_policy.py -v
+        run: |
+          python3 -m unittest discover -s tests/host -p test_n47_policy.py -v
+          python3 -m unittest discover -s tests/host -p test_n47_identity_report.py -v
       - name: N47 calculation and review archive tests
         run: |
           mkdir -p out

@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add an offline validator for existing experimental N47 candidate identity reports; report only structural status, response size and fingerprint, without inferring an ECU variant, exposing the raw response or enabling diagnostics.
+
 - Preserve the full constituent timestamp span of compound OBD torque and require both endpoints to align with RPM for estimated power; a valid torque need not imply valid power.
 - Fix Linux host MOIP executable naming and the fake graphics provider initializer; add explicit host-only suite mode, with the full exported SDK documentation check deferred until an actual SDK is built.
 

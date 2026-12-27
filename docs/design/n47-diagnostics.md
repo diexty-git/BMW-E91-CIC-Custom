@@ -8,6 +8,24 @@ Use the existing MOIP API on a dedicated worker, never the HMI thread. Start wit
 
 The existing transport accepts clear-DTC and some dynamic-DID services. The proposed N47 module must enforce its own stricter request policy before calling transport: initially only the exact identity request above. No DTC clearing, coding, actuation, session changes or dynamic DID configuration.
 
+### Offline candidate report intake
+
+If an existing experimental renderer export `N47_DDE_IDENTITY.TXT` is
+available, inspect it without connecting to any vehicle:
+
+```
+python tools/check_n47_identity_report.py /path/to/N47_DDE_IDENTITY.TXT
+```
+
+The validator accepts only the exporter's one-line format, candidate route
+12/F7, and a bounded positive identity response for the requested service.
+It outputs a response fingerprint and size, **not** the raw opaque payload.
+A structurally valid report is not authenticated and does not establish a
+DDE variant, CIC firmware or permission to enable live data. Keep real
+reports out of Git and CI artifacts. An existing ISTA identification report
+is a separate source of evidence, not this raw export format; its DDE and
+CIC identification fields must be reviewed independently.
+
 ## Phase 2: validate live values
 
 Do not copy N57 identifiers into an N47 profile. Match the exact identified DDE variant against legitimately available diagnostic descriptions, then compare individual decoded values with a trusted diagnostic tool on the same vehicle.
