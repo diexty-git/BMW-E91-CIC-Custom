@@ -184,3 +184,8 @@ Python. It tests paused board initialization outside the MSYS2 environment.
 Only host-side components, source and synthetic tests are published. Real
 SWFL inputs and guest boot logs remain private. This host runtime is not
 an installation package for a CIC unit.
+
+The Windows checkout excludes the upstream command-line helper `tools/cic/con.py`
+from its working tree because Windows reserves the basename CON. Full source
+is retained in the separate Git archive; neither the board build nor the
+CIC Lab runtime uses that optional helper.

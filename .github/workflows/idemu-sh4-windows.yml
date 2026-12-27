@@ -18,12 +18,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: herrbimmer/IDEmu
-          ref: b6bb8087b423184a814d82c1344d4a5c8d931310
-          path: upstream-idemu
-          persist-credentials: false
+      - name: Fetch pinned IDEmu tree using Windows-safe sparse checkout
+        shell: pwsh
+        run: |
+          $rev = 'b6bb8087b423184a814d82c1344d4a5c8d931310'
+          git init upstream-idemu
+          git -C upstream-idemu remote add origin https://github.com/herrbimmer/IDEmu.git
+          git -C upstream-idemu fetch --depth 1 origin $rev
+          if ($LASTEXITCODE -ne 0) { throw 'IDEmu fetch failed' }
+          git -C upstream-idemu sparse-checkout init --no-cone
+          git -C upstream-idemu sparse-checkout set --no-cone '/*' '!/tools/cic/con.py'
+          git -C upstream-idemu checkout --detach $rev
+          if ($LASTEXITCODE -ne 0) { throw 'IDEmu checkout failed' }
+          if ((git -C upstream-idemu rev-parse HEAD).Trim() -ne $rev) { throw 'IDEmu revision mismatch' }
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
