@@ -1,0 +1,37 @@
+name: CIC Lab bug report
+description: Report a virtual bench problem (not real-vehicle diagnostics).
+title: "[CIC Lab] "
+labels: []
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Describe preparation, boot, virtual controller or review stage.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed result
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Lab version and host platform
+      placeholder: CIC Lab version, Windows x64 / Linux x64
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Safe diagnostics
+      description: Paste reviewed and redacted excerpts only. Do not attach SWFL, flash images, VIN, keys, credentials, plugin binaries or raw vehicle logs.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy and bench-only scope
+      options:
+        - label: I reviewed the diagnostics and removed private firmware and vehicle data.
+          required: true
+        - label: This is a virtual bench test, not a physical CIC installation.
+          required: true

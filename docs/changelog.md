@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Document the distinct CIC Lab development bench architecture, its native host runtime, private test boundaries and safe bug-report workflow.
+
 - Prepare the pinned IDEmu source archives on Linux and verify their checksums before Windows extraction; Git for Windows also rejects the reserved filename during archive creation.
 
 - Materialize the pinned IDEmu tree from its archive instead of using Windows Git checkout, which also rejects reserved names in sparse checkouts. Preserve the original source objects.
