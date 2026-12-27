@@ -123,7 +123,11 @@ the use of arbitrary modern toolchain binaries on CIC.
 The separate `N47 experimental SH4 link check` workflow attempts to link
 the timed renderer, recovery helper and matching UI/LVGL libraries against
 the clean-room link stubs. It checks the resulting dependency sets, ELF
-types and SysV hash sections, then publishes only a JSON receipt. This is
+types and SysV hash sections, then publishes only a JSON receipt. The
+receipt includes the interpreter, ELF flags, relocation types and dynamic
+imports/exports of our own build, distinguishing required from weak
+imports. It allows a private availability comparison against the supplied
+CIC system libraries; matching symbol names alone is not ABI proof. This is
 a link experiment, not the supported CFW build or a release. No loading,
 graphics-provider compatibility, firmware, diagnostic or hardware
 verification follows from it.

@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Include required and weak dynamic imports, visible exports, interpreter, ELF flags and relocation types in the alternate SH4 link metadata receipt, for private comparison against an independently provided CIC guest. No firmware or guest binaries are uploaded.
+
 - Verify initialization of the paused CIC machine and its SH7785 CPU via QMP stdio, without firmware, network devices or controller sockets. Publish a host-only JSON receipt.
 
 - Run the pinned upstream IDEmu CIC synthetic host tests on a hosted Linux runner separately from the emulator build; real firmware is not used.

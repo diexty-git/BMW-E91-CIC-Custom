@@ -43,7 +43,7 @@ jobs:
             --mount "type=bind,source=$stage/out,target=/out" \
             --workdir /src "$image" python3 /src/build_n47_alt_link.py
           python3 tools/check_n47_alt_link.py "$stage/out" "$image" > out/n47-alt-link-review/receipt.json
-          cat out/n47-alt-link-review/receipt.json
+          python3 -c 'import json; d=json.load(open("out/n47-alt-link-review/receipt.json")); print({n: {"needed": x["needed"], "imports": len(x["abi"]["required_imports"])} for n,x in d["binaries"].items()})'
       - name: Upload metadata only (no executable files)
         uses: actions/upload-artifact@v4
         with:
