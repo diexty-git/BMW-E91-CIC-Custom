@@ -151,6 +151,12 @@ recovery or real-vehicle compatibility test. The next bench action
 requires a lawful firmware input and a separate isolated environment.
 
 
+The separate synthetic host tests workflow runs the pinned upstream
+CIC filesystem, language/controller and portability unit tests on a hosted
+Linux runner; firmware-dependent tests are expected to skip. The controller
+requires working local Unix datagram sockets, which restricted executors
+may prohibit. These tests do not boot a guest.
+
 For a privately supplied pair of SWFL files, the host-side intake check is:
 
 ```

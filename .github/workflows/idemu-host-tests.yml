@@ -1,0 +1,27 @@
+name: IDEmu CIC synthetic host tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/idemu-host-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    if: github.repository == 'diexty-git/BMW-E91-CIC-Custom' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: herrbimmer/IDEmu
+          ref: b6bb8087b423184a814d82c1344d4a5c8d931310
+          persist-credentials: false
+      - name: Run stock synthetic CIC filesystem, language and portability tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -m unittest discover -s tests -p test_cic_userfiles.py -v
+          python3 -m unittest discover -s tests -p test_cic_language.py -v
+          python3 -m unittest discover -s tests -p test_cic_portability.py -v
