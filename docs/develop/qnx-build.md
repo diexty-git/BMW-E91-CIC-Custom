@@ -127,3 +127,22 @@ types and SysV hash sections, then publishes only a JSON receipt. This is
 a link experiment, not the supported CFW build or a release. No loading,
 graphics-provider compatibility, firmware, diagnostic or hardware
 verification follows from it.
+
+
+## Virtual CIC bench preparation
+
+The separate `IDEmu CIC host emulator preparation` workflow builds the
+Linux host QEMU 11.1.2 with the pinned public
+[IDEmu](https://github.com/herrbimmer/IDEmu) CIC board patches. It verifies
+that the binary lists the `cic` machine and records host dependencies.
+The host artifact contains no BMW firmware, guest image, CFW installer
+or N47 target files. Corresponding patched QEMU source is supplied as a
+separate artifact.
+
+A guest boot requires the two SWFL packages of the expected version
+(`swfl_000003a6.bin.008_090_002` and `swfl_00000417.bin.008_090_002`)
+provided by an entitled user outside the public repository. Keep firmware,
+real vehicle reports and built guest images out of Git and public CI.
+An emulator machine listing is not a guest boot or a graphics, MOIP,
+recovery or real-vehicle compatibility test. The next bench action
+requires a lawful firmware input and a separate isolated environment.

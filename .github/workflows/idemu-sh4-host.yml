@@ -1,0 +1,56 @@
+name: IDEmu CIC host emulator preparation
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/idemu-sh4-host.yml'
+      - 'tools/build_idemu_sh4_host.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    if: github.repository == 'diexty-git/BMW-E91-CIC-Custom' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: herrbimmer/IDEmu
+          ref: b6bb8087b423184a814d82c1344d4a5c8d931310
+          path: upstream-idemu
+          persist-credentials: false
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config ninja-build python3-venv \
+            libglib2.0-dev libpixman-1-dev libfdt-dev curl xz-utils
+      - name: Build patched SH4 host emulator and verify CIC machine
+        run: bash tools/build_idemu_sh4_host.sh upstream-idemu
+      - name: Upload Linux host emulator (no firmware)
+        uses: actions/upload-artifact@v4
+        with:
+          name: idemu-cic-linux-host-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            out/idemu-sh4-host/bin/
+            out/idemu-sh4-host/version.txt
+            out/idemu-sh4-host/machines.txt
+            out/idemu-sh4-host/dependencies.txt
+            out/idemu-sh4-host/sha256.txt
+            out/idemu-sh4-host/COPYING
+            out/idemu-sh4-host/IDEmu-NOTICE
+            out/idemu-sh4-host/SOURCE.txt
+      - name: Upload corresponding QEMU source
+        uses: actions/upload-artifact@v4
+        with:
+          name: idemu-cic-linux-host-source-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          path: out/idemu-sh4-host/source/

@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Add a hosted preparation workflow for the Linux IDEmu SH4 emulator using pinned public QEMU source and IDEmu patches. Verify the host binary exposes the CIC machine, and provide corresponding source; no BMW firmware, guest execution or vehicle installation.
+
 - Add a separate experimental hosted link check for the N47 timed renderer, recovery helper, and matching UI/LVGL libraries using the pinned alternate compiler. It verifies ELF architecture, dependencies and SysV dynamic symbol hashes; only metadata may be published, not the binaries.
 
 - Accept file-backed executable sections emitted by modern GCC even when the default .text section is empty; reject invalid section ranges in experimental object receipts.
