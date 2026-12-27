@@ -11,7 +11,7 @@ permissions:
 jobs:
   host:
     if: github.repository == 'diexty-git/BMW-E91-CIC-Custom' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +42,7 @@ jobs:
             out/idemu-sh4-host/version.txt
             out/idemu-sh4-host/machines.txt
             out/idemu-sh4-host/dependencies.txt
+            out/idemu-sh4-host/host-abi.txt
             out/idemu-sh4-host/sha256.txt
             out/idemu-sh4-host/COPYING
             out/idemu-sh4-host/IDEmu-NOTICE

@@ -135,6 +135,9 @@ The separate `IDEmu CIC host emulator preparation` workflow builds the
 Linux host QEMU 11.1.2 with the pinned public
 [IDEmu](https://github.com/herrbimmer/IDEmu) CIC board patches. It verifies
 that the binary lists the `cic` machine and records host dependencies.
+The build runs on Ubuntu 24.04 and rejects a required glibc symbol version
+above 2.39. The host ABI receipt records the build and required versions;
+other host library dependencies still need to be checked before execution.
 The host artifact contains no BMW firmware, guest image, CFW installer
 or N47 target files. Corresponding patched QEMU source is supplied as a
 separate artifact.

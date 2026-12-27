@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Pin the IDEmu host build to Ubuntu 24.04 and verify the host executable's glibc symbol requirement does not exceed 2.39; record its ABI for compatible cloud hosts.
+
 - Add a bounded private SWFL input receipt tool that requires both expected package filenames, rejects symlinks, empty or changed files, and fingerprints the bytes without extracting or authenticating the firmware. CI uses synthetic files only.
 
 - Add a hosted preparation workflow for the Linux IDEmu SH4 emulator using pinned public QEMU source and IDEmu patches. Verify the host binary exposes the CIC machine, and provide corresponding source; no BMW firmware, guest execution or vehicle installation.

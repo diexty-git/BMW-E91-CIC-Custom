@@ -42,6 +42,11 @@ if grep -q 'not found' "$dest/dependencies.txt"; then
   echo 'Missing host dependency' >&2
   exit 1
 fi
+# The host binary must not depend on a newer glibc than Ubuntu 24.04.
+max_glibc="$(readelf --version-info "$machine" | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sort -Vu | tail -n 1)"
+[[ -n "$max_glibc" ]]
+printf '%s\n' "$max_glibc" 'GLIBC_2.39' | sort -VC
+printf '%s\nMaximum required glibc symbol version: %s\n' "$(getconf GNU_LIBC_VERSION)" "$max_glibc" | tee "$dest/host-abi.txt"
 install -m 755 "$machine" "$dest/bin/qemu-system-sh4"
 sha256sum "$dest/bin/qemu-system-sh4" | awk '{print $1"  bin/qemu-system-sh4"}' > "$dest/sha256.txt"
 cp "$src/COPYING" "$dest/COPYING"
