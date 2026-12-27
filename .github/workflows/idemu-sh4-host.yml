@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/idemu-sh4-host.yml'
       - 'tools/build_idemu_sh4_host.sh'
+      - 'tools/check_idemu_host.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +32,10 @@ jobs:
             libglib2.0-dev libpixman-1-dev libfdt-dev curl xz-utils
       - name: Build patched SH4 host emulator and verify CIC machine
         run: bash tools/build_idemu_sh4_host.sh upstream-idemu
+      - name: Initialize a paused CIC board (no firmware)
+        run: |
+          set -o pipefail
+          python3 tools/check_idemu_host.py out/idemu-sh4-host/bin/qemu-system-sh4 | tee out/idemu-sh4-host/paused-board.json
       - name: Upload Linux host emulator (no firmware)
         uses: actions/upload-artifact@v4
         with:
@@ -43,6 +48,7 @@ jobs:
             out/idemu-sh4-host/machines.txt
             out/idemu-sh4-host/dependencies.txt
             out/idemu-sh4-host/host-abi.txt
+            out/idemu-sh4-host/paused-board.json
             out/idemu-sh4-host/sha256.txt
             out/idemu-sh4-host/COPYING
             out/idemu-sh4-host/IDEmu-NOTICE

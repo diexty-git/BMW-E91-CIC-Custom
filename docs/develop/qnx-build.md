@@ -138,6 +138,10 @@ that the binary lists the `cic` machine and records host dependencies.
 The build runs on Ubuntu 24.04 and rejects a required glibc symbol version
 above 2.39. The host ABI receipt records the build and required versions;
 other host library dependencies still need to be checked before execution.
+The workflow additionally checks actual CIC board initialization through
+QMP on standard input/output with the SH7785 CPU paused. It records a
+receipt for the machine, CPU and successful quit without loading firmware
+or opening controller sockets.
 The host artifact contains no BMW firmware, guest image, CFW installer
 or N47 target files. Corresponding patched QEMU source is supplied as a
 separate artifact.

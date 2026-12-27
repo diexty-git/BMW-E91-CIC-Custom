@@ -2,6 +2,8 @@
 
 ## Unreleased — installer safety
 
+- Verify initialization of the paused CIC machine and its SH7785 CPU via QMP stdio, without firmware, network devices or controller sockets. Publish a host-only JSON receipt.
+
 - Run the pinned upstream IDEmu CIC synthetic host tests on a hosted Linux runner separately from the emulator build; real firmware is not used.
 
 - Pin the IDEmu host build to Ubuntu 24.04 and verify the host executable's glibc symbol requirement does not exceed 2.39; record its ABI for compatible cloud hosts.
