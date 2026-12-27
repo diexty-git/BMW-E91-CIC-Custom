@@ -49,7 +49,8 @@ jobs:
             if ((Get-FileHash (Join-Path host $p[1]) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $p[0]) { throw 'Runtime checksum mismatch' }
           }
           Expand-Archive upstream/IDEmu-windows-source.zip package/engine
-          Copy-Item host/bin package/engine/bin -Recurse -Force
+          New-Item -ItemType Directory -Force package/engine/bin | Out-Null
+          Copy-Item host/bin/* package/engine/bin -Recurse -Force
           Copy-Item host/python,host/host-receipts,host/third-party package -Recurse
           Copy-Item corresponding-source package/source -Recurse
           Copy-Item tools/cic_lab package/cic_lab -Recurse
