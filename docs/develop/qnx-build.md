@@ -118,3 +118,12 @@ matching QNX-built `cicfw-app` host and supervisor. That host is not
 present in this fork's current runtime. Do not mix the app ABI with the
 existing native plugin API or assume a successful compiler probe permits
 the use of arbitrary modern toolchain binaries on CIC.
+
+
+The separate `N47 experimental SH4 link check` workflow attempts to link
+the timed renderer, recovery helper and matching UI/LVGL libraries against
+the clean-room link stubs. It checks the resulting dependency sets, ELF
+types and SysV hash sections, then publishes only a JSON receipt. This is
+a link experiment, not the supported CFW build or a release. No loading,
+graphics-provider compatibility, firmware, diagnostic or hardware
+verification follows from it.
