@@ -1,3 +1,10 @@
+# Don't use this, work in progress!
+# Don't use this, work in progress!
+# Don't use this, work in progress!
+
+
+
+
 # CIC Plugin Framework (CFW)
 
 Run your own apps on the BMW **CIC HIGH** head unit (QNX 6.3, SH4).
